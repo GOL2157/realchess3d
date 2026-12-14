@@ -23,6 +23,9 @@ const external = [], errors = [], failed = [];
 await context.route(u => !u.href.startsWith(base), r => { external.push(r.request().url()); r.abort(); });
 await context.routeWebSocket(/.*/, ws => { external.push(ws.url()); ws.close(); });
 await context.addInitScript(() => {
+  // Software rendering on a CI machine can take many seconds per frame; draw at most one frame a second.
+  window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 1000);
+  window.cancelAnimationFrame = clearTimeout;
   const W = window.Worker;
   window.__sf = [];
   window.Worker = class extends W {
@@ -30,7 +33,7 @@ await context.addInitScript(() => {
   };
 });
 const page = await context.newPage();
-page.setDefaultTimeout(120000);
+page.setDefaultTimeout(300000);
 page.on('console', m => m.type() === 'error' && errors.push(m.text()));
 page.on('pageerror', e => errors.push(e.message));
 page.on('requestfailed', r => r.url().startsWith(base) && failed.push(r.url()));
@@ -38,7 +41,7 @@ page.on('response', r => r.status() >= 400 && failed.push(r.status() + ' ' + r.u
 
 const results = [];
 const check = (name, ok) => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}`); };
-const has = (fn) => page.waitForFunction(fn, null, { timeout: 90000 }).then(() => true, () => false);
+const has = (fn) => page.waitForFunction(fn, null, { timeout: 300000 }).then(() => true, () => false);
 
 await page.goto(base);
 check('home menu', await has(() => document.querySelector('.wrap.home #new')));
@@ -53,7 +56,7 @@ await page.waitForTimeout(5000);
 console.log('WebGPU adapter:', await page.evaluate(async () => !!(navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null))), '| Chromium', browser.version());
 check('full-screen prompt hidden', !(await page.locator('#fsPrompt').isVisible()));
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
-await page.screenshot({ path: path.join(root, 'dist/smoke.png'), timeout: 90000 });
+await page.screenshot({ path: path.join(root, 'dist/smoke.png'), timeout: 300000 });
 check('back opens the game menu', await page.evaluate(() => window.__appBack() && !document.getElementById('gmenu').hidden));
 check('back closes the game menu', await page.evaluate(() => window.__appBack() && document.getElementById('gmenu').hidden));
 check('flag file served', (await page.request.get(base + 'vendor/flags/us.svg')).ok());
