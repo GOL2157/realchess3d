@@ -1,42 +1,37 @@
-# Real Chess 3D: Android app with offline Nearby multiplayer
+# Real Chess 3D for Android
 
-Same game, packaged as an Android app. Multiplayer uses Google **Nearby Connections**: two phones find each
-other over Bluetooth / Wi-Fi with **no internet, no server and no codes**.
+`Real_Chess_3D.html` wrapped with Capacitor 6.2.4. Single player and puzzles work offline; online
+multiplayer uses Supabase and needs internet. The earlier Nearby Connections version is on `main`.
 
-- Host: Multiplayer > Create > Create room.
-- Guest: Multiplayer > Join. The room appears in the list (name, flag, time control). Tap Join.
-- After that, moves, chat, clock, voice chat and the host's room (blinds, TV, remote, phone, lights,
-  weather, time of day) go straight from phone to phone. The guest only watches the host's room.
+## Get the APK
+Every push runs **Actions > Build APK**. Download the `RealChess3D-apk` artifact.
 
-The 3D engine, chess rules, physics, Stockfish engine and flag images are all bundled in `www/lib`,
-so the whole app also works with no internet at all.
+- `RealChess3D-debug.apk`: always built. Each CI build is signed with a different debug key, so uninstall before updating.
+- `RealChess3D.apk`: signed release, built once the two keystore secrets exist (below).
 
-## Build the APK
+## Signing key (once)
+Run `./scripts/make-keystore.sh` on your own device (Termux: `pkg install openjdk-17`). Add the secrets it
+names under Settings > Secrets and variables > Actions, then run the workflow again.
+The key lives in `keystore/` (ignored by git). Keep a backup.
 
-You need Node.js 24 or newer (the current LTS; Capacitor 9 requires it) and Android Studio (it brings the Android SDK and JDK).
+## Build on a Linux x86_64 PC
+    ./scripts/setup.sh && KEYSTORE_PASSWORD=... ./scripts/build.sh && ./scripts/verify.sh
 
-1. In this folder run: `npm install`
-2. Run: `npx cap sync android`
-3. Run: `npx cap open android` (opens the project in Android Studio; let Gradle finish syncing)
-4. Build > Build Bundle(s) / APK(s) > Build APK(s).
-   The file is `android/app/build/outputs/apk/debug/app-debug.apk`; copy it to both phones and install it
-   (allow "install unknown apps" when asked).
+## Changing things
+- **Game:** replace `Real_Chess_3D.html` and push. `scripts/vendor.mjs` stops with a message if a library URL or version changed.
+- **Package id:** `appId` in `capacitor.config.json`; `namespace` and `applicationId` in `android/app/build.gradle`;
+  `android/app/src/main/res/values/strings.xml`; the folder and `package` line of `MainActivity.java`.
+- **Version:** `versionCode` and `versionName` in `android/app/build.gradle`.
+- **Icon and splash:** edit `scripts/icons.py`, then `python3 scripts/icons.py` (needs Pillow).
 
-Or from a terminal: `cd android && ./gradlew assembleDebug`.
+## Install
+    adb install -r RealChess3D.apk
+Or open the APK on the phone. An app with the same package id signed by another key must be uninstalled first.
 
-Both phones need Google Play services (normal for Android phones) and Bluetooth and Wi-Fi switched on.
-Android will ask for "Nearby devices" permission the first time (and Location on Android 12 and older).
-Voice chat also asks for the microphone.
+## Libraries
+three 0.180.0, @supabase/supabase-js 2.45.4, chess.js 0.10.3, cannon 0.6.2, stockfish.js 10.0.2 (GPL-3.0),
+flag-icons 7.2.3 (also replaces the flagcdn images). Taken from the npm registry at those versions.
 
-## Where things are
-
-- `www/index.html`: the game (edit this, then run `npx cap sync android`).
-- `android/app/src/main/java/com/realchess3d/app/NearbyPlugin.java`: the Nearby Connections plugin.
-- `android/app/src/main/java/com/realchess3d/app/MainActivity.java`: registers the plugin, keeps the screen on.
-- `android/app/build.gradle`: adds `play-services-nearby`. `AndroidManifest.xml`: the permissions.
-
-## Notes
-
-- Nearby Connections works with exactly two players (`P2P_POINT_TO_POINT`).
-- Opening `www/index.html` in a normal browser works for single player, but Nearby needs the app.
-- For a release build for the Play Store, sign it with your own key (Build > Generate Signed Bundle / APK).
+## Known issue
+If Supabase cannot be reached, the game's `olStop()` calls itself until "Maximum call stack size exceeded"
+is logged. This is in the game's HTML, not the wrapper. Fix: clear `olCh` before calling `removeChannel`.

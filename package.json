@@ -1,14 +1,17 @@
 {
-  "name": "real-chess-3d",
+  "name": "realchess3d-apk",
   "version": "1.0.0",
-  "description": "Real Chess 3D with offline Nearby Connections multiplayer",
-  "scripts": {
-    "sync": "cap sync android",
-    "open": "cap open android"
-  },
-  "dependencies": {
-    "@capacitor/android": "^9.1.1",
-    "@capacitor/cli": "^9.1.1",
-    "@capacitor/core": "^9.1.1"
+  "private": true,
+  "type": "module",
+  "scripts": { "vendor": "node scripts/vendor.mjs", "smoke": "node scripts/smoke.mjs" },
+  "dependencies": { "@capacitor/android": "6.2.4", "@capacitor/core": "6.2.4" },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.4",
+    "@supabase/supabase-js": "2.45.4",
+    "cannon": "0.6.2",
+    "chess.js": "0.10.3",
+    "flag-icons": "7.2.3",
+    "stockfish.js": "10.0.2",
+    "three": "0.180.0"
   }
 }
