@@ -3581,7 +3581,7 @@ var PHM={k:0,dir:0,t:0,p:null,q:null,hp:new THREE.Vector3(),hq:new THREE.Quatern
 function phInit(){if(PHM.p||!PHONEG)return;PHONEG.updateWorldMatrix(true,false);scene.attach(PHONEG);PHM.p=PHONEG.position.clone();PHM.q=PHONEG.quaternion.clone()}
 function openPhone(){if(PHM.dir||!PHONEG)return;phInit();if(!$('phoneUI').classList.contains('phone-off'))return;
   phLitOn();kW=kS=0;PHM.dir=1;PHM.t=performance.now();PHM.opening=true}
-function phUIOpen(){if(PHS.m){PHS.on=false;PHS.m.visible=false}PHopenAt=performance.now();phHome();$('phoneUI').classList.remove('phone-off');PHONEG.visible=false}
+function phUIOpen(){if(PHS.m){PHS.on=false;PHS.m.visible=false}PHopenAt=performance.now();if(PHS.keep&&PH.app&&PH.app!=='home'&&$('phApp').firstChild){if(PH.upd)PH.upd()}else phHome(); /* picked up while the table showed an app: the screen in your hand is that same app */PHS.keep=false;$('phoneUI').classList.remove('phone-off');PHONEG.visible=false}
 function phMove(now){
   if(!PHM.p)return;
   if(PHM.dir){PHM.k=Math.max(0,Math.min(1,PHM.k+PHM.dir*Math.min(.05,(now-PHM.t)/1000)/.55));PHM.t=now;
@@ -3738,8 +3738,11 @@ function phSnap(){ /* a picture of the real app screen exactly as it is now, so 
       PHS.snap=true;PHS.ready=true;PHS.tex.needsUpdate=true}catch(e){phFail()}};im.onerror=phFail;
     im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}catch(e){phFail()}}
 function phFail(){if(PHS.ready)return;PHS.fail=true;PHS.snap=false;try{phDraw()}catch(_){}} /* only if a picture of the app cannot be made: the simple summary is used instead */
-function phLitOn(){ /* picked up: the screen switches on (lock screen) and stays on */
-  if(!PHONEG)return;var n=performance.now();phSaver(n);
+function phLitOn(){ /* picked up: the screen switches on and stays on. If the table was still showing the app you left, that same picture stays on screen all the way to your hand (no jump to the clock screen); otherwise the lock screen comes on. */
+  if(!PHONEG)return;var n=performance.now();
+  PHS.keep=!!(PHS.m&&PHS.on&&PHS.stage===0&&(PHS.ready||PHS.fail)&&n<PHS.until);
+  if(PHS.keep){PHS.m.material.map=PHS.tex;PHS.m.material.needsUpdate=true;PHS.until=PHS.end=n+1e9;PHS.m.visible=true;return}
+  phSaver(n);
   if(!PHS.m){PHS.m=new THREE.Mesh(new THREE.PlaneGeometry(.95,2.1),new THREE.MeshBasicMaterial({map:PHS.svTex,transparent:true,opacity:0,toneMapped:false,depthWrite:false}));PHS.m.rotation.x=-Math.PI/2;PHS.m.position.y=.104;PHS.m.renderOrder=5;PHS.m.visible=false;PHONEG.add(PHS.m)}
   PHS.m.material.map=PHS.svTex;PHS.m.material.needsUpdate=true;PHS.stage=1;PHS.svAt=n;PHS.until=0;PHS.end=n+1e9;PHS.m.visible=true;PHS.on=true;if(PHS.k<.01)PHS.k=.01}
 function phShow(){if(!PHONEG)return;PHS.snap=false;PHS.ready=false;PHS.fail=false;PHS.k=0;PHS.m&&(PHS.m.material.opacity=0);phDraw();phSnap();PHS.stage=0;PHS.until=performance.now()+PHS_MS;PHS.end=performance.now()+PHS_SAVER_MS;PHS.drawAt=performance.now();if(PHS.m)PHS.m.material.map=PHS.tex;
