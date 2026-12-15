@@ -25,3 +25,5 @@ jobs:
       - run: ./scripts/verify.sh
       - uses: actions/upload-artifact@v4
         with: { name: RealChess3D-apk, path: dist/ }
+      - name: Two-player test (game side only)
+        run: node scripts/multiplayer-test.mjs

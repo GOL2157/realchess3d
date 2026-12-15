@@ -471,7 +471,7 @@ select:disabled{opacity:.5;cursor:not-allowed}
     <section id="v-multi" class="card">
       <button class="ch" aria-expanded="false" aria-controls="b-multi"><span>Multiplayer</span><span class="chev" aria-hidden="true">▸</span></button>
       <div class="cb" id="b-multi" hidden>
-      <div class="pgh"><button type="button" class="s back" aria-label="Back to menu">← Back</button><b>Multiplayer</b> <small class="olb olN"></small></div>
+      <div class="pgh"><button type="button" class="s back" aria-label="Back to menu">← Back</button><b>Multiplayer</b> </div>
       <div class="seg" role="tablist" aria-label="Multiplayer">
         <button type="button" role="tab" id="tCreate" aria-selected="true" aria-controls="pCreate">Create</button>
         <button type="button" role="tab" id="tJoin" aria-selected="false" aria-controls="pJoin">Join</button>
@@ -491,9 +491,9 @@ select:disabled{opacity:.5;cursor:not-allowed}
         <button id="mk">Create room</button>
       </div>
       <div id="pJoin" role="tabpanel" aria-labelledby="tJoin" hidden>
-        <label>Open rooms <small class="olb olN"></small></label>
+        <label>Rooms near you</label>
         <div id="lobby" class="lobby"></div>
-        <button type="button" id="lbRef" class="s" style="margin-top:8px">Refresh</button>
+        <button type="button" id="nbRef" class="s" style="margin-top:8px">Search again</button>
       </div>
       <div id="net" role="status"></div>
       <button id="leave" class="s" style="display:none">Leave room</button>
@@ -631,7 +631,6 @@ select:disabled{opacity:.5;cursor:not-allowed}
   </div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.tsl.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
 <script type="module">
@@ -641,7 +640,7 @@ select:disabled{opacity:.5;cursor:not-allowed}
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 (async function(){
-var G=new Chess(),human='w',clk={w:0,b:0},inc=0,tcOn=false,flag=null,tickAt=0,sel=null,last=null,busy=false,sf=null,sfReady=false,pending=null,started=false,mode='cpu',ch=null,sb=null,oppLeft=false,gameId=0;
+var G=new Chess(),human='w',clk={w:0,b:0},inc=0,tcOn=false,flag=null,tickAt=0,sel=null,last=null,busy=false,sf=null,sfReady=false,pending=null,started=false,mode='cpu',ch=null,oppLeft=false,gameId=0;
 var endr=null,rv=null,rg=null,lastBak=null,resData=null,gameT0=0,gameT1=0,myRem=false,oppRem=false,drawOut=false,offerPly=-99,oppTm=0,resGid=-1,resTm=0,toastTm=0,askOk=null,askNo=null,sndOn=true,AC=null,promoting=false,WZ=1,SP=null;
 var oppName='',oppCC='';
 var $=function(i){return document.getElementById(i)};var wrap=document.querySelector('.wrap');
@@ -3152,7 +3151,7 @@ function updateUI(){
   var fv=$('flipv');fv.classList.toggle('show',canFlip());fv.style.top='calc(env(safe-area-inset-top,0px) + '+(mode==='online'?270:218)+'px)';
   var st;
   var opp=mode==='online'?(oppName||'Opponent'):'Computer',cn=human==='w'?'White':'Black';
-  if(waitRoom)st='Public room: waiting for an opponent to join…';
+  if(waitRoom)st='Room open: waiting for a player nearby to join…';
   else if(flag)st='Time out. '+(flag===human?opp+' wins.':'You win!');
   else if(endr)st=endr.t==='draw'?'Draw agreed.':endr.t==='abandon'?opp+' left. You win!':endr.c===human?'You resigned. '+opp+' wins.':opp+' resigned. You win!';
   else if(G.in_checkmate())st='Checkmate. '+(G.turn()===human?opp+' wins.':'You win!');
@@ -3294,11 +3293,48 @@ function onFlipAsk(){
     function(){if(started||over()||F){toast('Too late to flip the board.');netSend('flipd');return}netSend('flipa');doFlip()},
     function(){netSend('flipd')});
 }
-/* ---------- Online multiplayer: Supabase Realtime (broadcast + presence; no database tables needed) ---------- */
-var SB_URL='https://mvqwplvwldouiphclwaz.supabase.co',SB_KEY='sb_publishable_KZZ91aWcnYB-aCIlicF4yw_Fdas0ndE',
-    myId=Math.random().toString(36).slice(2),netRole=null,cfgSent=false,joinTimer=0;
+/* ---------- Local multiplayer (Android app): Google Nearby Connections ----------
+   Two phones close to each other connect over Bluetooth / Wi-Fi: no internet, no server, no keys. The host opens a room and accepts who joins. */
+var myId=Math.random().toString(36).slice(2),netRole=null,cfgSent=false,joinTimer=0;
+var NB=(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.Plugins&&Capacitor.Plugins.Nearby)||null;
+var NET={open:false,alive:false,rx:0,hb:0,stop:0,rooms:{},disc:false};
 function netMsg(t){$('net').textContent=t||''}
-function netSend(ev,p){if(ch)try{ch.send({type:'broadcast',event:ev,payload:p||{}})}catch(_){}}
+function netSend(ev,p){if(NB&&NET.open)NB.send({data:JSON.stringify({e:ev,p:p||{}})}).catch(function(){})}
+async function nbPerm(){
+  if(!NB){netMsg('Nearby play works in the Real Chess 3D Android app.');return false}
+  try{var r=await NB.ensurePermissions();if(r&&r.granted)return true;netMsg('Allow the Nearby permissions to play with someone close to you.');return false}
+  catch(e){netMsg('Could not ask for permission.');return false}
+}
+function netStop(){clearTimeout(NET.stop);NET.stop=0;return NB.stopAll().catch(function(){})}
+function netClose(){
+  var was=NET.open;clearInterval(NET.hb);clearTimeout(NET.stop);NET.open=false;NET.alive=false;NET.rooms={};NET.disc=false;
+  if(NB){if(was)NET.stop=setTimeout(netStop,300);else netStop()} /* give a last "resign" or "abort" time to leave */
+  nbDraw();
+}
+if(NB){
+  NB.addListener('found',function(r){var i={};try{i=JSON.parse(r.name)}catch(_){i={n:r.name}}
+    NET.rooms[r.id]={n:cleanName(i.n)||'Player',cc:String(i.cc||''),tc:i.tc||'0,0'};nbDraw()});
+  NB.addListener('lost',function(r){delete NET.rooms[r.id];nbDraw()});
+  NB.addListener('request',function(r){ /* host: nobody gets in without a tap on Accept */
+    if(netRole!=='host'){NB.reject({id:r.id}).catch(function(){});return}
+    ask('Join request',(cleanName(r.name)||'A player')+' wants to join. Accept?','Accept','Decline',
+      function(){NB.accept({id:r.id}).catch(function(){netMsg('That player is no longer there.')})},
+      function(){NB.reject({id:r.id}).catch(function(){})})});
+  NB.addListener('connected',function(){
+    if(!ch){netStop();return} /* left while connecting */
+    NET.open=true;NET.alive=true;NET.rx=Date.now();NET.rooms={};NET.disc=false;RMR.last='';
+    netSend('hello',{n:myName(),cc:myCC()});
+    clearInterval(NET.hb);NET.hb=setInterval(function(){netSend('hb');if(NET.alive&&Date.now()-NET.rx>15000){NET.alive=false;netPeer(false)}},3000);
+    nbDraw();netPeer(true)});
+  NB.addListener('data',function(r){if(!ch)return;NET.rx=Date.now();if(NET.open&&!NET.alive){NET.alive=true;netPeer(true)}
+    var d;try{d=JSON.parse(r.data)}catch(_){return}if(d&&typeof d.e==='string')netRecv(d.e,d.p||{})});
+  NB.addListener('disconnected',function(){if(!NET.open)return;NET.open=false;NET.alive=false;clearInterval(NET.hb);
+    if(mode==='online'&&!started&&!over()){leaveRoom();showHome();setOpen('multi',true);netMsg('Your opponent disconnected.');return} /* nothing to resume before the first move */
+    netPeer(false)});
+  NB.addListener('failed',function(r){if(NET.open)return;
+    if(netRole==='host')hideAsk(); /* the player gave up before we answered */
+    else if(netRole==='guest'){leaveRoom();nbDiscover(true).then(function(){netMsg((r&&r.message)||'Could not connect. Try again.')})}});
+}
 /* ---------- In-game text chat (multiplayer only), sent over the room channel ---------- */
 var CHAT={open:false,last:0};
 function chatAdd(me,name,text){
@@ -3334,29 +3370,26 @@ function leaveRoom(){
   chatClear();
   if(mode==='online'&&ch&&started&&!over())netSend('resign',{c:human}); /* leaving mid-game counts as resigning */
   clearTimeout(joinTimer);waitRoom=false;
-  if(ch&&sb){try{sb.removeChannel(ch)}catch(_){}}
-  roomReset();ch=null;netRole=null;cfgSent=false;oppLeft=false;oppName='';oppCC='';pubCode=null;if(wxFollow||wxSynced)wxReset();lbMeta=null;lobbyApply();if(wrap.className.indexOf('home')<0)closeLobby();
+  if(ch)netClose();
+  roomReset();ch=null;netRole=null;cfgSent=false;oppLeft=false;oppName='';oppCC='';if(wxFollow||wxSynced)wxReset();
   if(mode==='online'){mode='cpu';newGame('w')} /* leaving an online game clears the board */
   $('leave').style.display='none';netMsg('');
 }
-function hostSeen(){var st=ch?ch.presenceState():{},k,i;for(k in st)for(i=0;i<st[k].length;i++)if(st[k][i].role==='host')return true;return false}
 function beginOnline(col,tc,t){ /* both players land here once paired; the host's colour draw, time control and start time apply to both */
   clearTimeout(joinTimer);waitRoom=false;
-  mode='online';$('mtc').value=tc;$('mst').value=t;pubCode=null;lbMeta=null;lobbyApply();
+  mode='online';$('mtc').value=tc;$('mst').value=t;
   newGame(col);showGame();
   $('leave').style.display='';netMsg('Connected. You are '+(col==='w'?'White':'Black')+'.');
 }
-function onPresence(){
+function netPeer(on){ /* the other phone connected (true) or dropped (false) */
+  if(!ch)return;
   if(netRole==='host'&&RMR)RMR.last='';
-  var n=Object.keys(ch.presenceState()).length,stp=ch.presenceState(),kk,on=oppName,oc=oppCC;
-  for(kk in stp)if(kk!==myId&&stp[kk][0]&&stp[kk][0].name){oppName=cleanName(stp[kk][0].name);oppCC=String(stp[kk][0].cc||'')}
-  if((oppName!==on||oppCC!==oc)&&mode==='online')updateUI();
-  if(mode==='online'&&!waitRoom){var was=oppLeft;oppLeft=n<2;
+  if(mode==='online'&&!waitRoom){var was=oppLeft;oppLeft=!on;
     if(was!==oppLeft){clearTimeout(oppTm);
       if(oppLeft&&started&&!over()){var g1=gameId;toast('Opponent disconnected. You win in 30 seconds if they do not return.');oppTm=setTimeout(function(){if(g1===gameId&&oppLeft&&started&&!over())endGame({t:'abandon',c:human==='w'?'b':'w'})},30000)}
       updateUI();if(!$('result').hidden)refreshRes()}
     return}
-  if(netRole==='host'&&n>=2&&!cfgSent){
+  if(on&&netRole==='host'&&!cfgSent){
     cfgSent=true;
     var col=Math.random()<.5?'w':'b',tc=$('mtc').value,t=$('mst').value; /* random colour for the host; the guest gets the other */
     netSend('cfg',{host:col,tc:tc,st:t});
@@ -3371,41 +3404,30 @@ function onRemoteMove(p){
   if(tcOn&&p.clk)clk[m.color]=p.clk[m.color]; /* take the mover's own clock from the mover */
   tickAt=performance.now();render();
 }
-function openRoom(code,role){
-  leaveRoom();
-  if(!window.supabase){netMsg('Online play is unavailable: the Supabase library could not be loaded.');return}
-  if(!sb)sb=window.supabase.createClient(SB_URL,SB_KEY);
-  netRole=role;
-  var c=sb.channel('chess-'+code,{config:{broadcast:{self:false,ack:false},presence:{key:myId}}});ch=c;
-  c.on('presence',{event:'sync'},function(){if(ch===c)onPresence()})
-   .on('broadcast',{event:'cfg'},function(m){var p=m.payload;if(ch!==c||netRole!=='guest'||mode==='online'||!p)return;beginOnline(p.host==='w'?'b':'w',p.tc,p.st)})
-   .on('broadcast',{event:'start'},function(){if(ch===c&&mode==='online')startGame(true)})
-   .on('broadcast',{event:'wx'},function(m){if(ch===c&&mode==='online'&&netRole==='guest'&&m.payload&&typeof m.payload.a==='number')wxApply(m.payload)})
-   .on('broadcast',{event:'room'},function(m){if(ch===c)roomApply(m.payload)})
-   .on('broadcast',{event:'bolt'},function(m){if(ch===c&&mode==='online'&&netRole==='guest'&&m.payload&&typeof m.payload.az==='number')strike(m.payload)})
-   .on('broadcast',{event:'flipq'},function(){if(ch===c)onFlipAsk()})
-   .on('broadcast',{event:'flipa'},function(){if(ch===c&&mode==='online'&&flipOut){flipOut=false;clearTimeout(flipTm);if(!started&&!over())doFlip();else toast('Too late to flip the board.')}})
-   .on('broadcast',{event:'flipd'},function(){if(ch===c&&mode==='online'&&flipOut){flipOut=false;clearTimeout(flipTm);toast('Your opponent declined to flip the board.')}})
-   .on('broadcast',{event:'move'},function(m){if(ch===c)onRemoteMove(m.payload)})
-   .on('broadcast',{event:'flag'},function(m){if(ch===c&&mode==='online'&&started&&!over()&&m.payload&&m.payload.c&&m.payload.c!==human)timeout(m.payload.c)})
-   .on('broadcast',{event:'resign'},function(m){if(ch===c&&mode==='online'&&started&&!over()&&m.payload&&m.payload.c&&m.payload.c!==human)endGame({t:'resign',c:m.payload.c})})
-   .on('broadcast',{event:'drawo'},function(){if(ch===c&&mode==='online'&&started&&!over())ask('Draw offer','Your opponent offers a draw.','Accept','Decline',function(){if(over())return;netSend('drawa');endGame({t:'draw'})},function(){netSend('drawd')})})
-   .on('broadcast',{event:'drawa'},function(){if(ch===c&&mode==='online'&&started&&!over()&&drawOut)endGame({t:'draw'})})
-   .on('broadcast',{event:'drawd'},function(){if(ch===c&&mode==='online'){drawOut=false;toast('Your opponent declined the draw.')}})
-   .on('broadcast',{event:'rem'},function(){if(ch===c&&mode==='online'&&over()){oppRem=true;if(myRem)doRematch();else if(!$('result').hidden)refreshRes()}})
-   .on('broadcast',{event:'chat'},function(m){if(ch===c)chatRecv(m.payload)})
-   .on('broadcast',{event:'abort'},function(){if(ch===c&&mode==='online'&&!started&&!over()){leaveRoom();showHome();toast('Your opponent aborted the game.')}})
-   .subscribe(function(status,err){
-     if(ch!==c)return;
-     if(status==='SUBSCRIBED'){
-       c.track({role:role,t:Date.now(),name:myName(),cc:myCC()});
-       if(role==='guest')joinTimer=setTimeout(function(){if(ch!==c||mode==='online')return;var m=hostSeen()?'That room is full.':'Room not found. Check the code.';leaveRoom();netMsg(m)},7000);
-     }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){console.warn('Room channel',status,err);leaveRoom();netMsg('Could not connect to the server ('+status+(err&&err.message?': '+err.message:'')+'). Try again.')}
-   });
-  $('leave').style.display='';
+function netRecv(ev,pl){
+  switch(ev){
+    case 'cfg':(function(){var p=pl;if(netRole!=='guest'||mode==='online'||!p)return;beginOnline(p.host==='w'?'b':'w',p.tc,p.st)})();break;
+    case 'start':(function(){if(mode==='online')startGame(true)})();break;
+    case 'wx':(function(){if(mode==='online'&&netRole==='guest'&&pl&&typeof pl.a==='number')wxApply(pl)})();break;
+    case 'room':(function(){roomApply(pl)})();break;
+    case 'bolt':(function(){if(mode==='online'&&netRole==='guest'&&pl&&typeof pl.az==='number')strike(pl)})();break;
+    case 'flipq':(function(){onFlipAsk()})();break;
+    case 'flipa':(function(){if(mode==='online'&&flipOut){flipOut=false;clearTimeout(flipTm);if(!started&&!over())doFlip();else toast('Too late to flip the board.')}})();break;
+    case 'flipd':(function(){if(mode==='online'&&flipOut){flipOut=false;clearTimeout(flipTm);toast('Your opponent declined to flip the board.')}})();break;
+    case 'move':(function(){onRemoteMove(pl)})();break;
+    case 'flag':(function(){if(mode==='online'&&started&&!over()&&pl&&pl.c&&pl.c!==human)timeout(pl.c)})();break;
+    case 'resign':(function(){if(mode==='online'&&started&&!over()&&pl&&pl.c&&pl.c!==human)endGame({t:'resign',c:pl.c})})();break;
+    case 'drawo':(function(){if(mode==='online'&&started&&!over())ask('Draw offer','Your opponent offers a draw.','Accept','Decline',function(){if(over())return;netSend('drawa');endGame({t:'draw'})},function(){netSend('drawd')})})();break;
+    case 'drawa':(function(){if(mode==='online'&&started&&!over()&&drawOut)endGame({t:'draw'})})();break;
+    case 'drawd':(function(){if(mode==='online'){drawOut=false;toast('Your opponent declined the draw.')}})();break;
+    case 'rem':(function(){if(mode==='online'&&over()){oppRem=true;if(myRem)doRematch();else if(!$('result').hidden)refreshRes()}})();break;
+    case 'chat':(function(){chatRecv(pl)})();break;
+    case 'abort':(function(){if(mode==='online'&&!started&&!over()){leaveRoom();showHome();toast('Your opponent aborted the game.')}})();break;
+    case 'hello':if(pl.n){var on=oppName,oc=oppCC;oppName=cleanName(pl.n);oppCC=String(pl.cc||'');if((oppName!==on||oppCC!==oc)&&mode==='online')updateUI()}break;
+  }
 }
 /* ---------- the host's room, mirrored live on the guest's screen ----------
-   The host owns the room: blinds, the office light switch, the air conditioner, the TV (power, channel, pause, volume, mute), picking up the remote and the phone, all copied to the guest a few times a second over the room channel (the sky and the time of day are copied by the 'wx' messages). While the host holds the remote or the phone, the guest sees it in the host's hand, in front of the host's seat. The guest only watches: the room's objects cannot be changed from the guest's side. */
+   The host owns the room: blinds, the office light switch, the air conditioner, the TV (power, channel, pause, volume, mute), picking up the remote and the phone, all copied to the guest a few times a second over the connection (the sky and the time of day are copied by the 'wx' messages). While the host holds the remote or the phone, the guest sees it in the host's hand, in front of the host's seat. The guest only watches: the room's objects cannot be changed from the guest's side. */
 var RMR={on:false,t:0,rm:false,ph:false,cam:null,last:'',sent:0},rmSF=new THREE.Vector3();
 function roomLocked(){return RMR.on&&mode==='online'&&netRole==='guest'}
 function roomSnap(){
@@ -3448,85 +3470,61 @@ setInterval(function(){ /* host side: send the room when it changes (at most 5 t
   if((k!==RMR.last&&now-RMR.sent>=200)||now-RMR.sent>3000){RMR.last=k;RMR.sent=now;netSend('room',S)}
 },120);
 setInterval(function(){if(RMR.on&&performance.now()-RMR.t>8000)roomReset()},1000); /* the host went quiet: let go */
-function genCode(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='',i;for(i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
-/* public rooms are listed through a shared 'lobby' presence channel: each waiting public host tracks {code, time control}, everyone browsing sees the list */
-var lb=null,lbReady=false,lbMeta=null,pubCode=null;
-function lobbyMsg(t){var b=$('lobby');b.textContent=t||''}
-function lobbyApply(){
-  if(!lb||!lbReady)return;
-  /* everyone in the lobby tracks something (browsers with no code are just 'idle'), so presence reliably flows to every viewer */
-  try{lb.track(lbMeta||{idle:1,t:Date.now()});}catch(e){}
-}
+/* rooms close by are found by Nearby Connections and listed here */
 function tcLabel(v){var o=$('mtc').options,i;for(i=0;i<o.length;i++)if(o[i].value===v)return o[i].text;return v}
-function drawLobby(){
-  var box=$('lobby'),st=lb?lb.presenceState():{},rows=[],k,i;
-  for(k in st)for(i=0;i<st[k].length;i++){var m=st[k][i];if(m&&m.code&&m.code!==pubCode)rows.push(m)}
-  box.textContent='';
-  if(!rows.length){var on=Object.keys(st).length;box.textContent='No public rooms right now. (lobby connected, '+on+' online)';return}
-  rows.sort(function(a,b){return (b.t||0)-(a.t||0)});
-  rows.forEach(function(m){
+function nbDraw(){
+  var box=$('lobby');if(!box)return;box.textContent='';
+  if(!NB){box.textContent='Nearby play works in the Real Chess 3D Android app.';return}
+  var ids=Object.keys(NET.rooms);
+  if(!ids.length){box.textContent=NET.disc?'Searching for rooms nearby…':'No rooms found. Tap Search again.';return}
+  ids.forEach(function(id){var m=NET.rooms[id];
     var r=document.createElement('div'),sp=document.createElement('span'),b=document.createElement('button'),nm=document.createElement('b'),tcs=document.createElement('small');
-    r.className='lr';sp.className='lw';nm.textContent=cleanName(m.n)||'Player';tcs.textContent=tcLabel(m.tc);
+    r.className='lr';sp.className='lw';nm.textContent=m.n;tcs.textContent=tcLabel(m.tc);
     sp.appendChild(flagEl(m.cc));sp.appendChild(nm);sp.appendChild(tcs);b.className='s';b.textContent='Join';
-    b.onclick=function(){joinRoom(m.code)};r.appendChild(sp);r.appendChild(b);box.appendChild(r)});
+    b.onclick=function(){nbJoin(id)};r.appendChild(sp);r.appendChild(b);box.appendChild(r)});
 }
-function openLobby(){
-  if(lb){if(lb.state==='joined'||lb.state==='joining')return;closeLobby()} /* a dead lobby channel is rebuilt, not reused */
-  if(!window.supabase){lobbyMsg('Online play is unavailable: the Supabase library could not be loaded.');return}
-  if(!sb)sb=window.supabase.createClient(SB_URL,SB_KEY);
-  var c=sb.channel('chess-lobby',{config:{presence:{key:myId}}});lb=c;lbReady=false;
-  lobbyMsg('Loading public rooms…');
-  c.on('presence',{event:'sync'},function(){if(lb===c)drawLobby()})
-   .subscribe(function(st,err){
-     if(lb!==c)return;
-     if(st==='SUBSCRIBED'){lbReady=true;lobbyApply();drawLobby()}
-     else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){console.warn('Public lobby',st,err);lobbyMsg('Could not load public rooms ('+st+(err&&err.message?': '+err.message:'')+'). Check the browser console.')}
-   });
+async function nbDiscover(on){
+  if(!NB){nbDraw();return}
+  if(netRole)return; /* already hosting or joined */
+  if(!on){NET.disc=false;NB.stopDiscovery().catch(function(){});return}
+  if(!await nbPerm())return;
+  if(NET.stop)await netStop(); /* finish closing the last game first */
+  NET.rooms={};NET.disc=true;nbDraw();
+  try{await NB.startDiscovery()}catch(e){NET.disc=false;netMsg(String((e&&e.message)||'Could not search for rooms.'))}
+  nbDraw();
 }
-function closeLobby(){if(lb&&sb){try{sb.removeChannel(lb)}catch(_){}}lb=null;lbReady=false}
-function refreshLobby(){closeLobby();openLobby()} /* a host stays listed: lbMeta is kept and re-tracked once the new channel joins */
-setInterval(function(){if($('v-multi').classList.contains('open')&&lb&&lb.state!=='joined'&&lb.state!=='joining')refreshLobby()},4000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&($('v-multi').classList.contains('open')||pubCode))refreshLobby()});
-/* ---------- players online: everyone with the game open joins one presence channel and is counted ---------- */
-var olCh=null;
-function olDraw(){var n=olCh?Object.keys(olCh.presenceState()).length:0;document.querySelectorAll('.olN').forEach(function(e){e.textContent=n>0?n+' online':''})}
-function olStop(){var c=olCh;olCh=null;if(c&&sb){try{sb.removeChannel(c)}catch(_){}}olDraw()} /* clear first: removing fires CLOSED, which calls this again */
-function olStart(){
-  if(olCh||document.hidden||!window.supabase)return;
-  try{if(!sb)sb=window.supabase.createClient(SB_URL,SB_KEY);
-    var c=sb.channel('chess-online',{config:{presence:{key:myId}}});olCh=c;
-    c.on('presence',{event:'sync'},function(){if(olCh===c)olDraw()}).subscribe(function(st){
-      if(olCh!==c)return;
-      if(st==='SUBSCRIBED'){try{c.track({t:Date.now()})}catch(_){}olDraw()}
-      else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){olStop()}})}catch(_){olCh=null}}
-setTimeout(olStart,0);setInterval(function(){if(!olCh)olStart()},8000);
-document.addEventListener('visibilitychange',function(){document.hidden?olStop():olStart()}); /* away from the game = not counted as online */
+async function nbJoin(id){
+  if(!NB||netRole)return;
+  netRole='guest';ch=NET;$('leave').style.display='';netMsg('Asking to join…');
+  try{await NB.connectTo({id:id,name:myName()})}
+  catch(e){var t=String((e&&e.message)||'Could not join that room.');leaveRoom();await nbDiscover(true);netMsg(t)}
+}
 /* the three menu buttons open their own page (one at a time); Back or Esc returns to the main menu */
 var CARDS=['single','multi','settings'];
 function setOpen(n,on){
   CARDS.forEach(function(k){var c=$('v-'+k),o=k===n&&on;c.classList.toggle('open',o);c.querySelector('.cb').hidden=!o;c.querySelector('.ch').setAttribute('aria-expanded',o?'true':'false')});
   $('v-single').parentNode.classList.toggle('sub',!!(n&&on));
-  if($('v-multi').classList.contains('open'))openLobby();else if(!pubCode)closeLobby();
+  if(!$('v-multi').classList.contains('open'))nbDiscover(false);else if(!$('pJoin').hidden)nbDiscover(true);
 }
 CARDS.forEach(function(k){$('v-'+k).querySelector('.ch').onclick=function(){setOpen(k,true)};$('v-'+k).querySelector('.back').onclick=function(){setOpen(k,false)}});
 addEventListener('keydown',function(e){if(e.code==='Escape'&&wrap.className.indexOf('home')>=0&&$('v-single').parentNode.classList.contains('sub'))setOpen(null,false)});
 function tabs(ids,panes){ids.forEach(function(id,i){$(id).onclick=function(){ids.forEach(function(j,k){$(j).setAttribute('aria-selected',k===i?'true':'false');$(panes[k]).hidden=k!==i})}})}
-tabs(['tCreate','tJoin'],['pCreate','pJoin']); /* Multiplayer: Create | Join (every room is public and listed) */
+tabs(['tCreate','tJoin'],['pCreate','pJoin']); /* Multiplayer: Create | Join */
+$('tJoin').addEventListener('click',function(){netMsg('');nbDiscover(true)});$('tCreate').addEventListener('click',function(){nbDiscover(false)});
 var waitRoom=false,waitCode='';
 function enterWaiting(code){ /* the host goes straight into the room and waits at the board until an opponent joins */
   waitRoom=true;waitCode=code;mode='online';
   newGame('w');startAt=Infinity;showGame();
   $('leave').style.display='';
 }
-$('mk').onclick=function(){
-  var code=genCode(),pub=true,tc=$('mtc').value,t=$('mst').value;
-  openRoom(code,'host');if(!ch)return;
-  if(pub){pubCode=code;openLobby();lbMeta={code:code,tc:tc,st:t,t:Date.now(),n:myName(),cc:myCC()};lobbyApply();drawLobby()}
-  netMsg('Public room. It is listed for everyone. Waiting for them to join…');
-  enterWaiting(code)
+$('mk').onclick=async function(){
+  if(!await nbPerm())return;
+  leaveRoom();clearTimeout(NET.stop);netRole='host';ch=NET;$('leave').style.display='';netMsg('Opening your room…');
+  try{await NB.startHosting({name:JSON.stringify({n:myName().slice(0,24),cc:myCC(),tc:$('mtc').value})});
+    netMsg('Your room is open. Your friend opens Multiplayer, then Join.');enterWaiting('')}
+  catch(e){leaveRoom();netMsg(String((e&&e.message)||'Could not open the room.'))}
 };
-function joinRoom(code){openRoom(code,'guest');if(ch)netMsg('Joining room '+code+'…')}
-$('lbRef').onclick=refreshLobby;$('tJoin').addEventListener('click',function(){if(!pubCode)refreshLobby()});
+$('nbRef').onclick=function(){netMsg('');nbDiscover(true)};
 $('leave').onclick=function(){leaveRoom();if(mode==='cpu'&&wrap.className.indexOf('home')>=0)showHome()};
 
 /* ---------- Input: drag to orbit, tap to pick ---------- */
@@ -4439,7 +4437,7 @@ $('hDraw').onclick=function(){
 };
 
 function showHome(){phStop();tvStopPlay();rmDrop();closePhone();setTimeout(windTick,0);hideResult();hideAsk();hidePromo();hideGm();leaveReview();wrap.className='wrap home';try{GT.hidden=true;$('toast').classList.remove('show');$('rmPut').classList.remove('on')}catch(_){}setCam();if(mode==='online')setOpen('multi',true);else setOpen(null,false);$('status').textContent='';$('resume').style.display=((G.history().length||mode==='online')&&!over())?'':'none'}
-function showGame(){wrap.className='wrap game';if(!pubCode)closeLobby();tickAt=performance.now();resize();updateUI()}
+function showGame(){wrap.className='wrap game';tickAt=performance.now();resize();updateUI()}
 $('new').onclick=function(){
   leaveRoom();mode='cpu';
   var col=Math.random()<.5?'w':'b'; /* random colour against the computer */

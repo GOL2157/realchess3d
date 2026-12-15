@@ -15,7 +15,6 @@ function checkVersion(pkg, re) {
     throw new Error(`HTML wants ${pkg}@${v} but package.json has ${version(pkg)}. Run: npm install -D -E ${pkg}@${v}`);
 }
 checkVersion('three', /npm\/three@([\d.]+)\//g);
-checkVersion('@supabase/supabase-js', /supabase-js@([\d.]+)\//g);
 checkVersion('chess.js', /libs\/chess\.js\/([\d.]+)\//g);
 checkVersion('cannon', /libs\/cannon\.js\/([\d.]+)\//g);
 checkVersion('stockfish.js', /libs\/stockfish\.js\/([\d.]+)\//g);
@@ -40,7 +39,6 @@ while (queue.length) {
   for (const m of src.matchAll(/^\s*(?:import|export)\b[^'";]*?\bfrom\s*['"](\.[^'"]+)['"]/gm))
     queue.push(path.posix.join(path.posix.dirname(f), m[1]));
 }
-copy('@supabase/supabase-js/dist/umd/supabase.js', 'supabase/supabase.js');
 copy('chess.js/chess.js', 'chess/chess.js');
 copy('cannon/build/cannon.min.js', 'cannon/cannon.min.js');
 copy('stockfish.js/stockfish.js', 'stockfish/stockfish.js');
@@ -54,7 +52,6 @@ function replace(from, to) {
 }
 replace('https://cdn.jsdelivr.net/npm/three@0.180.0/build/', './vendor/three/build/');
 replace('https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/', './vendor/three/addons/');
-replace('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js', 'vendor/supabase/supabase.js');
 replace('https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js', 'vendor/chess/chess.js');
 replace('https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js', 'vendor/cannon/cannon.min.js');
 // A same-origin worker file instead of a blob that importScripts from the CDN.

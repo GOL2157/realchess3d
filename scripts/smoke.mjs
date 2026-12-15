@@ -61,13 +61,9 @@ check('back opens the game menu', await page.evaluate(() => window.__appBack() &
 check('back closes the game menu', await page.evaluate(() => window.__appBack() && document.getElementById('gmenu').hidden));
 check('flag file served', (await page.request.get(base + 'vendor/flags/us.svg')).ok());
 check('no failed local requests', failed.length === 0);
-const cdn = external.filter(u => !/supabase\.co/.test(u));
-check('no requests to any CDN', cdn.length === 0);
-// The browser's own messages about the blocked Supabase connection are expected.
-const known = e => external.length > 0 && /supabase|WebSocket|ERR_FAILED/.test(e);
-const realErrors = errors.filter(e => !known(e));
-check('no console errors apart from the blocked Supabase connection', realErrors.length === 0);
-console.log('Requests that left localhost:', external.length ? [...new Set(external.map(u => u.replace(/apikey=[^&]+/, 'apikey=***')))] : 'none', `(${external.length} total)`);
+check('nothing left localhost', external.length === 0);
+check('no console errors', errors.length === 0);
+console.log('Requests that left localhost:', external.length ? external : 'none');
 if (failed.length) console.log('Failed:', failed);
 if (errors.length) console.log('Console errors:', [...new Set(errors.map(e => e.slice(0, 300)))], `(${errors.length} total)`);
 await browser.close();
