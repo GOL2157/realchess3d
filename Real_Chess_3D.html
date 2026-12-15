@@ -2034,8 +2034,8 @@ var SKYV=false,VS={sunOcc:0,moonOcc:0,step:null};
   if(MOONI>.03){moonLit=new THREE.Mesh(moonShape(MOONI),mat({color:0xffffff,opacity:0}));moonLit.renderOrder=-380;moonLit.position.z=.05;moonG.add(moonLit)}
   G.add(moonG);
 
-  /* stars: small triangles on the dome, turning about the celestial axis and twinkling */
-  var NS=620,rs=lcg(5),stP=new Float32Array(NS*9),stC=new Float32Array(NS*9),stX=new Float32Array(NS),stY=new Float32Array(NS),stZ=new Float32Array(NS),
+  /* stars: small 4-pointed stars on the dome (a centre, 4 long points and 4 inner corners = 8 triangles each), turning about the celestial axis and twinkling; each point flickers on its own */
+  var NS=620,SV=24,stW=new Float32Array(9),rs=lcg(5),stP=new Float32Array(NS*SV*3),stC=new Float32Array(NS*SV*3),stX=new Float32Array(NS),stY=new Float32Array(NS),stZ=new Float32Array(NS),
       stB=new Float32Array(NS),stPh=new Float32Array(NS),stF=new Float32Array(NS),stT=new Float32Array(NS*3);
   for(i=0;i<NS;i++){
     var zz=rs()*2-1,aa=rs()*6.2832,rr=Math.sqrt(1-zz*zz),nx=rr*Math.cos(aa),ny=zz,nz=rr*Math.sin(aa),
@@ -2043,11 +2043,11 @@ var SKYV=false,VS={sunOcc:0,moonOcc:0,step:null};
         ax=-nz*uy,ay=nz*ux,az=nx*uy-ny*ux,al=Math.hypot(ax,ay,az)||1,
         bx=ay*0,by=0,bz=0;ax/=al;ay/=al;az/=al;
     bx=ny*az-nz*ay;by=nz*ax-nx*az;bz=nx*ay-ny*ax;
-    var s=(.5+rs()*1.1)*UN*.09,q=[[1,0],[-.5,.866],[-.5,-.866]],tn=rs(),mag=Math.pow(rs(),3);
-    for(j=0;j<3;j++){
-      stP[i*9+j*3]=nx*RS+(ax*q[j][0]+bx*q[j][1])*s;
-      stP[i*9+j*3+1]=ny*RS+(ay*q[j][0]+by*q[j][1])*s;
-      stP[i*9+j*3+2]=nz*RS+(az*q[j][0]+bz*q[j][1])*s}
+    var s=(.5+rs()*1.1)*UN*.09,tn=rs(),mag=Math.pow(rs(),3),tip=s*(1.5+2.4*mag),inn=tip*.2,rg=[],ang;
+    for(j=0;j<8;j++){ang=j*Math.PI/4;var rd=j%2?inn:tip,cs=Math.cos(ang)*rd,sn=Math.sin(ang)*rd; /* even corners are the long points, odd ones the notches between them */
+      rg.push([nx*RS+ax*cs+bx*sn,ny*RS+ay*cs+by*sn,nz*RS+az*cs+bz*sn])}
+    for(j=0;j<8;j++){var o=i*SV*3+j*9,c0=[nx*RS,ny*RS,nz*RS],r1=rg[j],r2=rg[(j+1)%8];
+      stP[o]=c0[0];stP[o+1]=c0[1];stP[o+2]=c0[2];stP[o+3]=r1[0];stP[o+4]=r1[1];stP[o+5]=r1[2];stP[o+6]=r2[0];stP[o+7]=r2[1];stP[o+8]=r2[2]}
     stX[i]=nx;stY[i]=ny;stZ[i]=nz;stB[i]=.42+mag;stPh[i]=rs()*6.2832;stF[i]=1.5+rs()*3.5;
     stT[i*3]=.72+.28*tn;stT[i*3+1]=.82+.08*tn;stT[i*3+2]=1-.25*tn}
   var stG=new THREE.BufferGeometry(),stA=new THREE.BufferAttribute(stC,3);stA.setUsage(THREE.DynamicDrawUsage);
@@ -2205,11 +2205,12 @@ var SKYV=false,VS={sunOcc:0,moonOcc:0,step:null};
 
     starM.visible=night>.01;
     if(starM.visible){
-      A=t*.00044;cA=Math.cos(A);sA=Math.sin(A);starM.quaternion.setFromAxisAngle(AX,A);starM.material.opacity=night*(1-blk);
+      var sm,so,sv;A=t*.00044;cA=Math.cos(A);sA=Math.sin(A);starM.quaternion.setFromAxisAngle(AX,A);starM.material.opacity=night*(1-blk);
       for(k=0;k<NS;k++){
         y2=stY[k]*cA+.70711*(stX[k]-stZ[k])*sA;e2=Math.asin(Math.max(-1,Math.min(1,y2)))*DG2;hz=sstep(1,12,e2);
-        b=stB[k]*(1+.3*Math.sin(t*stF[k]+stPh[k]))*hz*1.5;
-        for(j=0;j<3;j++){stC[k*9+j*3]=stT[k*3]*b;stC[k*9+j*3+1]=stT[k*3+1]*b;stC[k*9+j*3+2]=stT[k*3+2]*b}}
+        b=stB[k]*(1+.32*Math.sin(t*stF[k]+stPh[k])+.14*Math.sin(t*stF[k]*2.7+stPh[k]*1.9))*hz*1.5; /* two uneven beats, so the shimmer never looks like a clean pulse */
+        for(j=0;j<9;j++)stW[j]=j===0?b*1.15:j%2?b*(.62+.38*Math.sin(t*stF[k]*1.9+stPh[k]*(1+j*.37))):b*.45; /* the centre is brightest; each long point (odd j) flickers on its own; the notches stay dim */
+        for(j=0;j<8;j++)for(sv=0;sv<3;sv++){sm=sv===0?0:1+(j+sv-1)%8;so=k*SV*3+j*9+sv*3;stC[so]=stT[k*3]*stW[sm];stC[so+1]=stT[k*3+1]*stW[sm];stC[so+2]=stT[k*3+2]*stW[sm]}}
       stA.needsUpdate=true}
 
     /* painted clouds in front of the Sun or Moon also soften the halo, flare and glare (checked 5 times a second) */
