@@ -541,8 +541,6 @@ select:disabled{opacity:.5;cursor:not-allowed}
       </select>
       <label for="gres" style="margin-top:12px">Resolution</label>
       <select id="gres">
-        <option value="50">50%</option>
-        <option value="75">75%</option>
         <option value="100" selected>100%</option>
         <option value="150">150%</option>
         <option value="200">200%</option>
@@ -725,10 +723,9 @@ var MUGGEO=new THREE.LatheGeometry([[0,-.475],[.45,-.475],[.5,-.43],[.5,.475],[.
 var RBG=null;try{RBG=(await import('three/addons/geometries/RoundedBoxGeometry.js')).RoundedBoxGeometry}catch(e){RBG=null} /* soft furniture edges; plain boxes are used if this add-on cannot be loaded */
 try{if(!LITE&&navigator.gpu){var ad0=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
   if(ad0)['maxSampledTexturesPerShaderStage','maxSamplersPerShaderStage'].forEach(function(k){var v=ad0.limits[k];if(v>16)GL_REQ[k]=Math.min(v,64)})}}catch(e){GL_REQ={}}
-var RES_DEF=MOBILE?75:(((QAUTO||!LITE)&&(window.devicePixelRatio||1)<2)?150:100); /* with Auto quality the default resolution does not depend on the quality that was picked */ /* sharper default: a normal-density screen draws 1.5x the pixels and scales them down (smooth piece edges); high-density screens already draw 2x */
-var rp0=RES_DEF;try{rp0=+localStorage.getItem('chess3d-res3')||rp0}catch(_){}
+var RES_DEF=MOBILE?100:(((QAUTO||!LITE)&&(window.devicePixelRatio||1)<2)?150:100); /* with Auto quality the default resolution does not depend on the quality that was picked */ /* sharper default: a normal-density screen draws 1.5x the pixels and scales them down (smooth piece edges); high-density screens already draw 2x */
 /* multisampling costs memory and bandwidth (very much so on phones) and is not needed when the picture is drawn at 2 pixels per screen pixel, so it is only used below 100% (on a phone too, so the 75% picture has smooth edges instead of blocky ones) and on a normal-density computer screen */
-var ren=new THREE.WebGPURenderer({antialias:rp0<100||(!MOBILE&&(window.devicePixelRatio||1)<2),alpha:true,powerPreference:'high-performance',requiredLimits:GL_REQ});
+var ren=new THREE.WebGPURenderer({antialias:!MOBILE&&(window.devicePixelRatio||1)<2,alpha:true,powerPreference:'high-performance',requiredLimits:GL_REQ});
 ren.setClearColor(0x000000,1);
 try{
   await ren.init();
@@ -2698,11 +2695,11 @@ function setCam(){
   cam.fov=Math.min(105,bfov*Math.pow(Math.max(.3,R/Dc),.6)*WZ);cam.updateProjectionMatrix(); /* WZ > 1 = widened view, only reachable by zooming out past the chair */
   fill.position.copy(cam.position)}
 /* Fixed render resolution picked in Settings (no automatic changes). The old 200% is now the 100% start: 100% draws 2 pixels per screen pixel, 50% draws 1 and 400% draws 8. A side of the picture is never allowed past 8192 pixels, the usual GPU limit. */
-function resBase(){return Math.min(2,window.devicePixelRatio||1)} /* 100% = one render pixel per real screen pixel (never more than 2), instead of a fixed 2x the page size */
+function resBase(){return window.devicePixelRatio||1} /* 100% = one render pixel per physical screen pixel */
 var resPct=RES_DEF;
-try{resPct=+localStorage.getItem('chess3d-res3')||resPct}catch(_){}if(!(resPct>=50&&resPct<=400))resPct=RES_DEF;
+try{resPct=+localStorage.getItem('chess3d-res3')||resPct}catch(_){}if(!(resPct>=100&&resPct<=400))resPct=RES_DEF;
 var resSc=resBase()*resPct/100,resEff=resSc;
-function resize(){var w=B.clientWidth,h=B.clientHeight;if(!w||!h)return;resSc=resBase()*resPct/100;resEff=Math.min(resSc,8192/Math.max(w,h),MOBILE?Math.sqrt(3e6/(w*h)):99); /* phones: at most about 3 million pixels */ren.setPixelRatio(resEff);ren.setSize(w,h,false);cam.aspect=w/h;bfov=cam.aspect<1?Math.min(92,2*Math.atan(Math.tan(29*Math.PI/180)/cam.aspect)*180/Math.PI):40;setCam()}
+function resize(){var w=B.clientWidth,h=B.clientHeight;if(!w||!h)return;resSc=resBase()*resPct/100;resEff=Math.min(resSc,8192/Math.max(w,h),MOBILE?Math.max(resBase(),Math.sqrt(8e6/(w*h))):99); /* phones: always up to native; above that at most about 8 million pixels */ren.setPixelRatio(resEff);ren.setSize(w,h,false);cam.aspect=w/h;bfov=cam.aspect<1?Math.min(92,2*Math.atan(Math.tan(29*Math.PI/180)/cam.aspect)*180/Math.PI):40;setCam()}
 new ResizeObserver(resize).observe(B);
 
 /* pieces */
