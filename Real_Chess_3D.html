@@ -605,7 +605,7 @@ select:disabled{opacity:.5;cursor:not-allowed}
   <button id="rv0" type="button" class="s" aria-label="First position">⏮</button><button id="rv1" type="button" class="s" aria-label="Previous move">◀</button>
   <span id="rvN" aria-live="polite"></span>
   <button id="rv2" type="button" class="s" aria-label="Next move">▶</button><button id="rv3" type="button" class="s" aria-label="Last position">⏭</button>
-  <button id="rvA" type="button" class="s">Analyse</button><button id="rvR" type="button">Result</button><button id="rvH" type="button" class="s">Home</button>
+  <button id="rvA" type="button" class="s">Analyze</button><button id="rvR" type="button">Result</button><button id="rvH" type="button" class="s">Home</button>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <style id="notap">html,body,button,canvas,select,summary,[role=button],.ph-song,.ph-top{-webkit-tap-highlight-color:transparent}button,canvas,[role=button]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}canvas{touch-action:none}button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible){outline:none}</style>
@@ -5078,7 +5078,7 @@ function anRun(){
   var c=new Chess(),F=[c.fen()],i;for(i=0;i<H.length;i++){c.move(mvObj(H[i]));F.push(c.fen())}
   ANA={gid:gameId,F:F,H:H,E:[],B:[],i:0};AB.hidden=false;anProg();anStep();
 }
-function anProg(){if(!ANA)return;$('anbody').innerHTML='<p>Analysing position '+Math.min(ANA.i+1,ANA.F.length)+' of '+ANA.F.length+'…</p><div class="anp"><u style="width:'+Math.round(100*ANA.i/ANA.F.length)+'%"></u></div><button type="button" id="anst" class="s">Stop</button>';$('anst').onclick=anStop}
+function anProg(){if(!ANA)return;$('anbody').innerHTML='<p>Analyzing position '+Math.min(ANA.i+1,ANA.F.length)+' of '+ANA.F.length+'…</p><div class="anp"><u style="width:'+Math.round(100*ANA.i/ANA.F.length)+'%"></u></div><button type="button" id="anst" class="s">Stop</button>';$('anst').onclick=anStop}
 function anStep(){
   var A=ANA;if(!A||A.gid!==gameId){if(A)anStop();return}
   if(A.i>=A.F.length){anFinish();return}
