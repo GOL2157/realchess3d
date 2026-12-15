@@ -4520,9 +4520,10 @@ function fxStep(){
 }
 /* the shadow-map sizes for the chosen quality are set BEFORE anything is rendered (the High trial render below is the first render): changing a shadow map's size after it has been used destroys the texture while the renderer still uses it ('Destroyed texture ShadowMap used in a submit') */
 /* graphics quality: High is the original look (with lens effects); Medium trades shadow detail for speed; Low (the default) also drops reflections, extra lights and beams */
-var QUAL={low:{sun:1024,spot:512},medium:{sun:2048,spot:768},high:{sun:4096,spot:1024}};
+/* shadow-map size follows the Resolution setting, not the quality: it is the nearest power of two to 0.85x the long side of the picture actually rendered (2400 px wide at 100% gives 2048, 3600 px at 150% gives 4096), kept between 1024 and 4096. Low, Medium and High now only switch effects on and off. */
+function shadowTier(){var L=Math.max(innerWidth,innerHeight)*resBase()*resPct/100*.85;return Math.max(1024,Math.min(4096,Math.pow(2,Math.round(Math.log2(L)))))}
 function applyQuality(q){
-  var Q=QUAL[q]||QUAL.low;
+  var t=shadowTier(),Q={sun:t,spot:t>=4096?1024:t>=2048?768:512};
   sun.shadow.mapSize.set(Q.sun,Q.sun);spots.concat(DSP).forEach(function(sl){sl.shadow.mapSize.set(Q.spot,Q.spot)});
   /* shadow stripes come from the bias being smaller than one shadow-map texel, so it scales with the map size: lower quality = bigger texels = bigger offset */
   /* the city lights stand ~50 units outside and their cone covers the whole room, so their shadow map was stretched thin (always 1024, never raised with quality): table and chair shadows looked blocky and soft at night */
