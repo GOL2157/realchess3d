@@ -2698,9 +2698,13 @@ function setCam(){
 function resBase(){return window.devicePixelRatio||1} /* 100% = one render pixel per physical screen pixel */
 var resPct=RES_DEF;
 try{resPct=+localStorage.getItem('chess3d-res3')||resPct}catch(_){}if(!(resPct>=100&&resPct<=400))resPct=RES_DEF;
-var resSc=resBase()*resPct/100,resEff=resSc;
-function resize(){var w=B.clientWidth,h=B.clientHeight;if(!w||!h)return;resSc=resBase()*resPct/100;resEff=Math.min(resSc,8192/Math.max(w,h),MOBILE?Math.max(resBase(),Math.sqrt(8e6/(w*h))):99); /* phones: always up to native; above that at most about 8 million pixels */ren.setPixelRatio(resEff);ren.setSize(w,h,false);cam.aspect=w/h;bfov=cam.aspect<1?Math.min(92,2*Math.atan(Math.tan(29*Math.PI/180)/cam.aspect)*180/Math.PI):40;setCam()}
+var resSc=resBase()*resPct/100,resEff=resSc,devPx=null;
+function physSize(){ /* the board's size in real screen pixels. CSS sizes are rounded, so ask for the exact device-pixel box; where that is missing or implausible, work it out from the CSS box */
+  var r=B.getBoundingClientRect(),d=resBase(),w=r.width*d,h=r.height*d;
+  return devPx&&Math.abs(devPx[0]-w)<3&&Math.abs(devPx[1]-h)<3?devPx:[Math.round(w),Math.round(h)]}
+function resize(){var w=B.clientWidth,h=B.clientHeight;if(!w||!h)return;resSc=resBase()*resPct/100;resEff=Math.min(resSc,8192/Math.max(w,h),MOBILE?Math.max(resBase(),Math.sqrt(8e6/(w*h))):99); /* phones: always up to native; above that at most about 8 million pixels */var px=physSize(),k=resEff/resBase();ren.setPixelRatio(resEff);ren.setSize((Math.round(px[0]*k)+.01)/resEff,(Math.round(px[1]*k)+.01)/resEff,false); /* .01: three.js rounds down */cam.aspect=w/h;bfov=cam.aspect<1?Math.min(92,2*Math.atan(Math.tan(29*Math.PI/180)/cam.aspect)*180/Math.PI):40;setCam()}
 new ResizeObserver(resize).observe(B);
+try{new ResizeObserver(function(es){var b=es[es.length-1].devicePixelContentBoxSize;if(b&&b[0]){devPx=[b[0].inlineSize,b[0].blockSize];resize()}}).observe(ren.domElement,{box:'device-pixel-content-box'})}catch(_){}
 
 /* pieces */
 var SHP=false; /* true only while the low-detail copy used for board shadows is built */
