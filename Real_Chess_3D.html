@@ -3582,7 +3582,7 @@ var PHM={k:0,dir:0,t:0,p:null,q:null,hp:new THREE.Vector3(),hq:new THREE.Quatern
 function phInit(){if(PHM.p||!PHONEG)return;PHONEG.updateWorldMatrix(true,false);scene.attach(PHONEG);PHM.p=PHONEG.position.clone();PHM.q=PHONEG.quaternion.clone()}
 function openPhone(){if(PHM.dir||!PHONEG)return;phInit();if(!$('phoneUI').classList.contains('phone-off'))return;
   phLitOn();kW=kS=0;PHM.dir=1;PHM.t=performance.now();PHM.opening=true}
-function phUIOpen(){if(PHS.m){PHS.on=false;PHS.m.visible=false}PHopenAt=performance.now();if(PHS.keep&&PH.app&&PH.app!=='home'&&$('phApp').firstChild){if(PH.upd)PH.upd()}else phHome(); /* picked up while the table showed an app: the screen in your hand is that same app */PHS.keep=false;$('phoneUI').classList.remove('phone-off');PHONEG.visible=false}
+function phUIOpen(){if(PHS.m){PHS.on=false;PHS.m.visible=false}PHopenAt=performance.now();PHS.ready=false;PHS.fail=false;phSnapSoon(600);if(PHS.keep&&PH.app&&PH.app!=='home'&&$('phApp').firstChild){if(PH.upd)PH.upd()}else phHome(); /* picked up while the table showed an app: the screen in your hand is that same app */PHS.keep=false;$('phoneUI').classList.remove('phone-off');PHONEG.visible=false}
 function phMove(now){
   if(!PHM.p)return;
   if(PHM.dir){PHM.k=Math.max(0,Math.min(1,PHM.k+PHM.dir*Math.min(.05,(now-PHM.t)/1000)/.55));PHM.t=now;
@@ -3746,8 +3746,14 @@ function phLitOn(){ /* picked up: the screen switches on and stays on. If the ta
   phSaver(n);
   if(!PHS.m){PHS.m=new THREE.Mesh(new THREE.PlaneGeometry(.95,2.1),new THREE.MeshBasicMaterial({map:PHS.svTex,transparent:true,opacity:0,toneMapped:false,depthWrite:false}));PHS.m.rotation.x=-Math.PI/2;PHS.m.position.y=.104;PHS.m.renderOrder=5;PHS.m.visible=false;PHONEG.add(PHS.m)}
   PHS.m.material.map=PHS.svTex;PHS.m.material.needsUpdate=true;PHS.stage=1;PHS.svAt=n;PHS.until=0;PHS.end=n+1e9;PHS.m.visible=true;PHS.on=true;if(PHS.k<.01)PHS.k=.01}
-function phShow(){if(!PHONEG)return;PHS.snap=false;PHS.ready=false;PHS.fail=false;PHS.k=0;PHS.m&&(PHS.m.material.opacity=0);phDraw();phSnap();PHS.stage=0;PHS.until=performance.now()+PHS_MS;PHS.end=performance.now()+PHS_SAVER_MS;PHS.drawAt=performance.now();if(PHS.m)PHS.m.material.map=PHS.tex;
+function phSnapSoon(ms){ /* while the phone is in your hand its screen is photographed after each tap, so that when you put it down the table already has the picture (making it takes a while on a phone, and the screen used to go black until it was done) */
+  clearTimeout(PHS.sq);PHS.sq=setTimeout(function(){if(!PHONEG||$('phoneUI').classList.contains('phone-off'))return;if(!PHS.cv||!PHS.tex)phDraw();phSnap()},ms||350)}
+['click','input','keyup'].forEach(function(n){$('phoneUI').addEventListener(n,function(){phSnapSoon(350)})});
+function phShow(){if(!PHONEG)return;var keep=!!(PHS.ready&&PHS.tex&&!PHS.fail); /* a picture from the hand is ready: show it at once and refresh it in the background */
+  if(keep)PHS.k=1;else{PHS.snap=false;PHS.ready=false;PHS.fail=false;PHS.k=0;PHS.m&&(PHS.m.material.opacity=0);phDraw()}
+  phSnap();PHS.stage=0;PHS.until=performance.now()+PHS_MS;PHS.end=performance.now()+PHS_SAVER_MS;PHS.drawAt=performance.now();if(PHS.m)PHS.m.material.map=PHS.tex;
   if(!PHS.m){PHS.m=new THREE.Mesh(new THREE.PlaneGeometry(.95,2.1),new THREE.MeshBasicMaterial({map:PHS.tex,transparent:true,opacity:0,toneMapped:false,depthWrite:false}));PHS.m.rotation.x=-Math.PI/2;PHS.m.position.y=.104;PHS.m.renderOrder=5;PHS.m.visible=false;PHONEG.add(PHS.m)}
+  if(keep)PHS.m.material.opacity=1;
   PHS.m.visible=true;PHS.on=true}
 function phScrFx(t){
   if(!PHS.on||!PHS.m)return;var n=performance.now();
