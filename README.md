@@ -31,7 +31,3 @@ Or open the APK on the phone. An app with the same package id signed by another 
 ## Libraries
 three 0.180.0, @supabase/supabase-js 2.45.4, chess.js 0.10.3, cannon 0.6.2, stockfish.js 10.0.2 (GPL-3.0),
 flag-icons 7.2.3 (also replaces the flagcdn images). Taken from the npm registry at those versions.
-
-## Known issue
-If Supabase cannot be reached, the game's `olStop()` calls itself until "Maximum call stack size exceeded"
-is logged. This is in the game's HTML, not the wrapper. Fix: clear `olCh` before calling `removeChannel`.

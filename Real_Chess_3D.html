@@ -3490,7 +3490,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&($(
 /* ---------- players online: everyone with the game open joins one presence channel and is counted ---------- */
 var olCh=null;
 function olDraw(){var n=olCh?Object.keys(olCh.presenceState()).length:0;document.querySelectorAll('.olN').forEach(function(e){e.textContent=n>0?n+' online':''})}
-function olStop(){if(olCh&&sb){try{sb.removeChannel(olCh)}catch(_){}}olCh=null;olDraw()}
+function olStop(){var c=olCh;olCh=null;if(c&&sb){try{sb.removeChannel(c)}catch(_){}}olDraw()} /* clear first: removing fires CLOSED, which calls this again */
 function olStart(){
   if(olCh||document.hidden||!window.supabase)return;
   try{if(!sb)sb=window.supabase.createClient(SB_URL,SB_KEY);
