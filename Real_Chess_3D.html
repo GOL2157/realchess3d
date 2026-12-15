@@ -542,9 +542,7 @@ select:disabled{opacity:.5;cursor:not-allowed}
       <label for="gres" style="margin-top:12px">Resolution</label>
       <select id="gres">
         <option value="100" selected>100%</option>
-        <option value="150">150%</option>
         <option value="200">200%</option>
-        <option value="300">300%</option>
         <option value="400">400%</option>
       </select>
       <button id="gqsave" style="display:none">Save and restart</button>
@@ -723,7 +721,7 @@ var MUGGEO=new THREE.LatheGeometry([[0,-.475],[.45,-.475],[.5,-.43],[.5,.475],[.
 var RBG=null;try{RBG=(await import('three/addons/geometries/RoundedBoxGeometry.js')).RoundedBoxGeometry}catch(e){RBG=null} /* soft furniture edges; plain boxes are used if this add-on cannot be loaded */
 try{if(!LITE&&navigator.gpu){var ad0=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
   if(ad0)['maxSampledTexturesPerShaderStage','maxSamplersPerShaderStage'].forEach(function(k){var v=ad0.limits[k];if(v>16)GL_REQ[k]=Math.min(v,64)})}}catch(e){GL_REQ={}}
-var RES_DEF=MOBILE?100:(((QAUTO||!LITE)&&(window.devicePixelRatio||1)<2)?150:100); /* with Auto quality the default resolution does not depend on the quality that was picked */ /* sharper default: a normal-density screen draws 1.5x the pixels and scales them down (smooth piece edges); high-density screens already draw 2x */
+var RES_DEF=100; /* with Auto quality the default resolution does not depend on the quality that was picked */ /* sharper default: a normal-density screen draws 1.5x the pixels and scales them down (smooth piece edges); high-density screens already draw 2x */
 /* multisampling costs memory and bandwidth (very much so on phones) and is not needed when the picture is drawn at 2 pixels per screen pixel, so it is only used below 100% (on a phone too, so the 75% picture has smooth edges instead of blocky ones) and on a normal-density computer screen */
 var ren=new THREE.WebGPURenderer({antialias:!MOBILE&&(window.devicePixelRatio||1)<2,alpha:true,powerPreference:'high-performance',requiredLimits:GL_REQ});
 ren.setClearColor(0x000000,1);
@@ -2697,7 +2695,7 @@ function setCam(){
 /* Fixed render resolution picked in Settings (no automatic changes). The old 200% is now the 100% start: 100% draws 2 pixels per screen pixel, 50% draws 1 and 400% draws 8. A side of the picture is never allowed past 8192 pixels, the usual GPU limit. */
 function resBase(){return window.devicePixelRatio||1} /* 100% = one render pixel per physical screen pixel */
 var resPct=RES_DEF;
-try{resPct=+localStorage.getItem('chess3d-res3')||resPct}catch(_){}if(!(resPct>=100&&resPct<=400))resPct=RES_DEF;
+try{resPct=+localStorage.getItem('chess3d-res3')||resPct}catch(_){}if(!(resPct>=100&&resPct<=400))resPct=RES_DEF;resPct=resPct<175?100:resPct<300?200:400; /* old saved 150% / 300% map to 100% / 200% / 400% */
 var resSc=resBase()*resPct/100,resEff=resSc,devPx=null;
 function physSize(){ /* the board's size in real screen pixels. CSS sizes are rounded, so ask for the exact device-pixel box; where that is missing or implausible, work it out from the CSS box */
   var r=B.getBoundingClientRect(),d=resBase(),w=r.width*d,h=r.height*d;
@@ -4520,8 +4518,8 @@ function fxStep(){
 }
 /* the shadow-map sizes for the chosen quality are set BEFORE anything is rendered (the High trial render below is the first render): changing a shadow map's size after it has been used destroys the texture while the renderer still uses it ('Destroyed texture ShadowMap used in a submit') */
 /* graphics quality: High is the original look (with lens effects); Medium trades shadow detail for speed; Low (the default) also drops reflections, extra lights and beams */
-/* shadow-map size follows the Resolution setting, not the quality: it is the nearest power of two to 0.85x the long side of the picture actually rendered (2400 px wide at 100% gives 2048, 3600 px at 150% gives 4096), kept between 1024 and 4096. Low, Medium and High now only switch effects on and off. */
-function shadowTier(){var L=Math.max(innerWidth,innerHeight)*resBase()*resPct/100*.85;return Math.max(1024,Math.min(4096,Math.pow(2,Math.round(Math.log2(L)))))}
+/* shadow-map size follows the Resolution setting, not the quality: 100% = 1024, 200% = 2048, 400% = 4096 (sun). Low, Medium and High only switch effects on and off. */
+function shadowTier(){return resPct>=400?4096:resPct>=200?2048:1024}
 function applyQuality(q){
   var t=shadowTier(),Q={sun:t,spot:t>=4096?1024:t>=2048?768:512};
   sun.shadow.mapSize.set(Q.sun,Q.sun);spots.concat(DSP).forEach(function(sl){sl.shadow.mapSize.set(Q.spot,Q.spot)});
