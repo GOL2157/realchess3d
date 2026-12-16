@@ -463,7 +463,6 @@ select:disabled{opacity:.5;cursor:not-allowed}
           <option value="15,10">15 min + 10 sec</option>
           <option value="30,0">30 min</option>
       </select>
-      <p class="note" id="rtn1" style="font-size:12px;opacity:.75;margin:6px 0 10px">Sun, Moon and sky follow real time for your time zone; rain and thunderstorms follow the real weather there when you are online.</p>
       <input type="hidden" id="st" value="04:00">
       <button id="new">Play vs computer</button>
       </div>
@@ -486,7 +485,6 @@ select:disabled{opacity:.5;cursor:not-allowed}
           <option value="15,10">15 min + 10 sec</option>
           <option value="30,0">30 min</option>
         </select>
-        <p class="note" id="rtn2" style="font-size:12px;opacity:.75;margin:6px 0 10px">Sun, Moon and sky follow real time for your time zone; rain and thunderstorms follow the real weather there when you are online.</p>
         <input type="hidden" id="mst" value="04:00">
         <button id="mk">Create room</button>
       </div>
@@ -2436,6 +2434,38 @@ var DL=null,dlK=0,dlLast=-1,dlT0=0; /* desk-lamp glow: materials shared by both 
   var rug=bx(32,.06,38,new THREE.MeshStandardMaterial({map:rugT,roughness:1}),0,FL+.03,0);rug.castShadow=false;
 
   /* ---- workstation: desk, monitor, keyboard, mug, papers, lamp, bin and a chair, against the back wall ---- */
+  var KBC=null; /* shared keyboard parts (geometry, materials, legend picture): built once, used by both desks */
+  function buildKeyboard(kb,sil,cy){
+    var U=.3067,GAP=.03,rows=[],r;
+    function K(l,x,y,w,h,t){rows.push({l:l,x:x,y:y,w:w||1,h:h||1,t:t||0})} /* t: 0 letters and numbers, 1 modifiers and other keys, 2 accent keys */
+    var i,L;
+    K('Esc',0,0,1,1,2);['F1','F2','F3','F4'].forEach(function(l,q){K(l,2+q,0,1,1,1)});['F5','F6','F7','F8'].forEach(function(l,q){K(l,6.5+q,0,1,1,1)});['F9','F10','F11','F12'].forEach(function(l,q){K(l,11+q,0,1,1,1)});
+    ['PrtSc','ScrLk','Pause'].forEach(function(l,q){K(l,15.25+q,0,1,1,1)});
+    '`1234567890-='.split('').forEach(function(l,q){K(l,q,1.5)});K('Bksp',13,1.5,2,1,1);['Ins','Home','PgUp'].forEach(function(l,q){K(l,15.25+q,1.5,1,1,1)});['Num','/','*','-'].forEach(function(l,q){K(l,18.5+q,1.5,1,1,1)});
+    K('Tab',0,2.5,1.5,1,1);'QWERTYUIOP[]'.split('').forEach(function(l,q){K(l,1.5+q,2.5)});K('\\',13.5,2.5,1.5,1,1);['Del','End','PgDn'].forEach(function(l,q){K(l,15.25+q,2.5,1,1,1)});['7','8','9'].forEach(function(l,q){K(l,18.5+q,2.5)});K('+',21.5,2.5,1,2,1);
+    K('Caps',0,3.5,1.75,1,1);"ASDFGHJKL;'".split('').forEach(function(l,q){K(l,1.75+q,3.5)});K('Enter',12.75,3.5,2.25,1,2);['4','5','6'].forEach(function(l,q){K(l,18.5+q,3.5)});
+    K('Shift',0,4.5,2.25,1,1);'ZXCVBNM,./'.split('').forEach(function(l,q){K(l,2.25+q,4.5)});K('Shift',12.25,4.5,2.75,1,1);K('\u25B2',16.25,4.5,1,1,1);['1','2','3'].forEach(function(l,q){K(l,18.5+q,4.5)});K('Ent',21.5,4.5,1,2,2);
+    K('Ctrl',0,5.5,1.25,1,1);K('Win',1.25,5.5,1.25,1,1);K('Alt',2.5,5.5,1.25,1,1);K('',3.75,5.5,6.25,1,0);K('Alt',10,5.5,1.25,1,1);K('Win',11.25,5.5,1.25,1,1);K('Menu',12.5,5.5,1.25,1,1);K('Ctrl',13.75,5.5,1.25,1,1);
+    K('\u25C0',15.25,5.5,1,1,1);K('\u25BC',16.25,5.5,1,1,1);K('\u25B6',17.25,5.5,1,1,1);K('0',18.5,5.5,2,1,0);K('.',20.5,5.5,1,1,0);
+    var W=22.5*U,D=6.5*U,ox=-W/2,oz=-D/2;
+    if(!KBC){
+      var cap=new THREE.CylinderGeometry(.78/Math.SQRT2,1/Math.SQRT2,1,4,1);cap.rotateY(Math.PI/4);
+      var lc=document.createElement('canvas');lc.width=1400;lc.height=404;(function(){var x=lc.getContext('2d'),P=1400/22.5,q,k;x.textAlign='center';x.textBaseline='middle';
+        rows.forEach(function(k){if(!k.l)return;x.fillStyle=k.t===2?'#fff2d8':'#e3e7ee';x.font='bold '+(k.l.length>3?18:k.l.length>1?22:30)+'px system-ui,sans-serif';x.fillText(k.l,(k.x+k.w/2)*P,(k.y+k.h/2)*P-3)})})();
+      var lt=new THREE.CanvasTexture(lc);lt.colorSpace=THREE.SRGBColorSpace;lt.anisotropy=8;
+      KBC={cap:cap,sw:new THREE.BoxGeometry(1,1,1),capM:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4}),swM:new THREE.MeshStandardMaterial({color:0x101114,roughness:.6}),
+        lgM:new THREE.MeshStandardMaterial({map:lt,transparent:true,roughness:.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})}
+    }
+    RB(kb,W+.22,.16,D+.2,sil,0,.08,0,.05); /* case */
+    var ic=new THREE.InstancedMesh(KBC.cap,KBC.capM,rows.length),is=new THREE.InstancedMesh(KBC.sw,KBC.swM,rows.length),m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),cc=[0x2b2f36,0x1d2025,0xc0504d];
+    rows.forEach(function(k,n){var cx=ox+(k.x+k.w/2)*U,cz=oz+(k.y+k.h/2)*U,sx=k.w*U-GAP,sz=k.h*U-GAP;
+      m4.compose(new THREE.Vector3(cx,.19+.065,cz),q4,new THREE.Vector3(sx,.13,sz));ic.setMatrixAt(n,m4);ic.setColorAt(n,new THREE.Color(cc[k.t]));
+      m4.compose(new THREE.Vector3(cx,.16+.025,cz),q4,new THREE.Vector3(.26,.05,.26));is.setMatrixAt(n,m4)});
+    ic.instanceMatrix.needsUpdate=true;if(ic.instanceColor)ic.instanceColor.needsUpdate=true;is.instanceMatrix.needsUpdate=true;
+    ic.castShadow=is.castShadow=false;ic.frustumCulled=is.frustumCulled=false;kb.add(is);kb.add(ic);
+    var lp=new THREE.Mesh(new THREE.PlaneGeometry(W,D),KBC.lgM);lp.rotation.x=-Math.PI/2;lp.position.set(0,.19+.13+.002,0);lp.renderOrder=3;kb.add(lp); /* legends, printed on the keycap tops */
+    B(kb,W*.9,.03,.03,cy,0,.07,D/2+.1); /* light strip on the front edge */
+  }
   function workstation(x,z){
     var g=node(x,z,0),i;
     B(g,15,.5,7,oak,0,7.25,0);B(g,.5,7,6.6,white,-7,3.5,0);B(g,4.2,6.9,6.4,white,5.1,3.45,0);
@@ -2444,22 +2474,15 @@ var DL=null,dlK=0,dlLast=-1,dlT0=0; /* desk-lamp glow: materials shared by both 
     B(g,10.2,3.2,.25,white,-1.7,5.2,-3.1);
     var dk=std(0x1a1c20,.4,.3),sil=std(0xc6cbd2,.35,.7),led=new THREE.MeshBasicMaterial({color:0x39ff7a,toneMapped:false}),cy=new THREE.MeshBasicMaterial({color:0x2ee6ff,toneMapped:false}),mg=new THREE.MeshBasicMaterial({color:0xd04bff,toneMapped:false});
     /* desk mat under the keyboard and mouse */
-    B(g,8.6,.04,3.2,std(0x23272e,.95),-.7,7.52,1.2);
+    B(g,9.0,.04,3.3,std(0x23272e,.95),-.8,7.52,1.25);
     /* monitor: thin flat panel with narrow bezels, slim rear shell, a flat neck and a low aluminium base; bottom chin carries a small logo bar and the power light */
     RB(g,8.8,5.2,.3,dk,-1.8,12.0,-1.7,.12);RB(g,4.4,3.2,.35,std(0x2a2d33,.5,.4),-1.8,12.0,-2.0,.14);
     RB(g,.7,3.0,.22,sil,-1.8,9.1,-2.3,.06);RB(g,3.2,.12,2.0,sil,-1.8,7.56,-1.6,.05);
     B(g,1.0,.05,.02,sil,-1.8,9.55,-1.545);B(g,.14,.05,.02,led,2.0,9.55,-1.545);
     var s=new THREE.Mesh(new THREE.PlaneGeometry(8.4,4.72),scrM);s.position.set(-1.8,12.06,-1.545);g.add(s);
-    /* keyboard: slim silver board, raised at the back, with a printed key grid */
-    var kb=new THREE.Group();kb.position.set(-1.8,7.56,1.4);kb.rotation.x=.06;g.add(kb);
-    RB(kb,5.6,.16,1.9,sil,0,.08,0,.06);
-    var kc=document.createElement('canvas');kc.width=560;kc.height=190;(function(){var x=kc.getContext('2d'),R=['`1234567890-=','QWERTYUIOP[]','ASDFGHJKL;\'','ZXCVBNM,./'],off=[0,18,28,46],r,c,y,rr=function(px,py,w,h){x.beginPath();x.moveTo(px+4,py);x.arcTo(px+w,py,px+w,py+h,4);x.arcTo(px+w,py+h,px,py+h,4);x.arcTo(px,py+h,px,py,4);x.arcTo(px,py,px+w,py,4);x.fill()};
-      x.fillStyle='#b7bcc4';x.fillRect(0,0,560,190);x.textAlign='center';x.textBaseline='middle';x.font='bold 15px system-ui,sans-serif';
-      for(c=0;c<14;c++){x.fillStyle='#343a44';rr(10+c*38.5,10,34,22)} /* function row */
-      for(r=0;r<4;r++){y=40+r*30;for(c=0;c<R[r].length;c++){x.fillStyle='#2b2f36';rr(10+off[r]+c*38.5,y,34,26);x.fillStyle='#d5dae2';x.fillText(R[r][c],10+off[r]+c*38.5+17,y+14)}}
-      x.fillStyle='#2b2f36';rr(10,160,60,24);rr(76,160,44,24);rr(126,160,300,24);rr(432,160,44,24);rr(482,160,68,24);rr(10+13*38.5+10,40,60,26)})();
-    var kT=new THREE.CanvasTexture(kc);kT.colorSpace=THREE.SRGBColorSpace;kT.anisotropy=4;
-    var kp=new THREE.Mesh(new THREE.PlaneGeometry(5.4,1.83),new THREE.MeshStandardMaterial({map:kT,roughness:.55}));kp.rotation.x=-Math.PI/2;kp.position.y=.165;kb.add(kp);
+    /* keyboard: full-size mechanical board (104 keys incl. function row, arrows and number pad): raised at the back, silver case, a visible switch under every tapered keycap, printed legends, a light strip on the front edge */
+    var kb=new THREE.Group();kb.position.set(-1.7,7.56,1.45);kb.rotation.x=.06;g.add(kb);
+    buildKeyboard(kb,sil,cy);
     /* mouse: a rounded dome with a split button line, a scroll wheel and a small side light */
     var ms=new THREE.Group();ms.position.set(2.5,7.56,1.5);ms.rotation.y=.12;g.add(ms);
     var md=new THREE.Mesh(new THREE.SphereGeometry(1,20,12,0,Math.PI*2,0,Math.PI/2),std(0xd8dce2,.35,.3));md.scale.set(.42,.27,.72);md.receiveShadow=true;ms.add(md);
