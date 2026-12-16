@@ -2253,7 +2253,7 @@ var SKYV=false,VS={sunOcc:0,moonOcc:0,step:null};
 })();
 var clC=document.createElement('canvas');clC.width=clC.height=256;clC.getContext('2d'); /* create the 2D context now: a canvas with no context cannot be uploaded to a WebGPU texture, and the first render happens before drawClock() ever runs */
 var clT=new THREE.CanvasTexture(clC);clT.colorSpace=THREE.SRGBColorSpace;clT.anisotropy=4;
-function drawClock(T){
+function drawClock(T,sc){ /* T = whole minutes since midnight, sc = whole seconds */
   var x=clC.getContext('2d'),h=T/60,mi=T%60,i,a;
   x.clearRect(0,0,256,256);
   x.fillStyle='#c9a24a';x.beginPath();x.arc(128,128,127,0,7);x.fill();
@@ -2264,6 +2264,7 @@ function drawClock(T){
   for(i=1;i<=12;i++){a=i/12*Math.PI*2;x.fillText(String(i),128+Math.sin(a)*78,128-Math.cos(a)*78)}
   function hand(a,l,w){x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(128-Math.sin(a)*14,128+Math.cos(a)*14);x.lineTo(128+Math.sin(a)*l,128-Math.cos(a)*l);x.stroke()}
   hand((h%12)/12*Math.PI*2,56,9);hand(mi/60*Math.PI*2,90,5.5);
+  x.strokeStyle='#b3261e';hand(sc/60*Math.PI*2,104,2.2); /* red second hand: ticks once a second */
   x.fillStyle='#c9a24a';x.beginPath();x.arc(128,128,8,0,7);x.fill();
   clT.needsUpdate=true;
 }
@@ -2670,7 +2671,7 @@ function world(){
   rayD.set(-sun.position.x,-sun.position.y,-sun.position.z).normalize();
   rayM.visible=false;
   if(!LITE)shafts(P,vSm*rise*(1-sstep(22,55,lel))*(1-Math.max(RAIN.d,RAIN.k))); /* a high Sun sends no beams in through the windows */
-  var mn=Math.floor(T);if(mn!==lastMin){lastMin=mn;drawClock(mn)} /* the clock face changes once a minute */
+  var sn=Math.floor(T*60);if(sn!==lastMin){lastMin=sn;drawClock(Math.floor(sn/60),sn%60)} /* the clock face is redrawn once a second, so the second hand ticks */
   var nw=performance.now();if(!LITE&&nw-lastEnv>90){lastEnv=nw;updOut(P,day?sunW:moonW,day)} /* sky reflections refresh ~11x a second so they glide instead of ticking each second */
 }
 var gold=new THREE.Mesh(new THREE.BoxGeometry(8.2,.22,8.2),new THREE.MeshStandardMaterial({color:0xcfae78,metalness:0,roughness:.6,envMapIntensity:.35})); /* thin light-wood line round the squares */
