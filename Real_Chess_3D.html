@@ -1226,8 +1226,8 @@ var BLS=[],BLH=[],BLF=null,blindStep=function(){},blindToggle=function(){},blind
     b.tube=new THREE.Mesh(tubeG(ea,eb),sm);b.tube.position.set(0,TOP+.12,.62);b.tube.castShadow=true;g.add(b.tube);
     b.hem=new THREE.Mesh(hg,hm);b.hem.castShadow=true;g.add(b.hem);
     [-1,1].forEach(function(sx){var br=new THREE.Mesh(bg,sm);br.position.set(sx*(HW+.2+(sx<0?ea:eb)*.8),TOP+.12,.62);g.add(br)}); /* end brackets move out with the roller */
-    var ch=new THREE.Mesh(cg,cm2);ch.scale.y=7;ch.position.set(HW+.55,TOP-3.4,.95);g.add(ch);
-    var bl=new THREE.Mesh(sg,cm2);bl.position.set(HW+.55,TOP-7.05,.95);g.add(bl);
+    var ch=new THREE.Mesh(cg,cm2);ch.scale.y=7;ch.position.set(HW-.35,TOP-3.4,.95); /* the bead chain hangs from the roller itself, over the cloth, not beside its end */g.add(ch);
+    var bl=new THREE.Mesh(sg,cm2);bl.position.set(HW-.35,TOP-7.05,.95);g.add(bl);
     var ht=new THREE.Mesh(hit,hitM);ht.position.set(0,(TOP+BOT)/2,.5);g.add(ht);
     [ht,ch,bl].forEach(function(o){o.userData.blind=idx;BLH.push(o)});
     /* sun/moon hotspot: an additive glow plane just inside the fabric; blindGlow() slides it to where the Sun or Moon is seen through the cloth */
