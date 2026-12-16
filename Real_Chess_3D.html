@@ -463,8 +463,8 @@ select:disabled{opacity:.5;cursor:not-allowed}
           <option value="15,10">15 min + 10 sec</option>
           <option value="30,0">30 min</option>
       </select>
-      <label for="st">Start time of day</label>
-      <input type="time" id="st" value="04:00">
+      <p class="note" id="rtn1" style="font-size:12px;opacity:.75;margin:6px 0 10px">Sun, Moon and sky follow real time for your time zone; rain and thunderstorms follow the real weather there when you are online.</p>
+      <input type="hidden" id="st" value="04:00">
       <button id="new">Play vs computer</button>
       </div>
     </section>
@@ -486,8 +486,8 @@ select:disabled{opacity:.5;cursor:not-allowed}
           <option value="15,10">15 min + 10 sec</option>
           <option value="30,0">30 min</option>
         </select>
-        <label for="mst">Start time of day</label>
-        <input type="time" id="mst" value="04:00">
+        <p class="note" id="rtn2" style="font-size:12px;opacity:.75;margin:6px 0 10px">Sun, Moon and sky follow real time for your time zone; rain and thunderstorms follow the real weather there when you are online.</p>
+        <input type="hidden" id="mst" value="04:00">
         <button id="mk">Create room</button>
       </div>
       <div id="pJoin" role="tabpanel" aria-labelledby="tJoin" hidden>
@@ -1441,8 +1441,33 @@ bx(5,7,3,0x8c929a,33,-4,-35.5);
 var rayD=new THREE.Vector3(),rayM;(function(){var d=new THREE.Vector3(60,-12.3,8).normalize(),m=new THREE.Mesh(new THREE.BoxGeometry(47.6,9.6,70),new THREE.MeshBasicMaterial({color:0xffa860,transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
   m.position.set(-37.6,4.5,0).addScaledVector(d,35);m.lookAt(m.position.clone().add(d));scene.add(m);rayM=m})();
 /* ---------- time of day + clocks (1 game minute = 1 real second) ---------- */
-var START=4*60,T0=performance.now(),lastMin=-1;
-function gmin(){return (START+(performance.now()-T0)/1000)%1440}
+/* The game runs on the real clock: the sky, Sun and Moon follow the real time of day and the real date. The place is only known from the device's time zone (a city for that zone,
+   so the Sun and Moon are approximate: within a few degrees for a zone's main city). Time zones that are not listed fall back to the equator on the zone's own meridian. */
+var T0=performance.now(),lastMin=-1;
+function gmin(){var d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60+d.getMilliseconds()/60000} /* local minutes since midnight: the wall clock */
+var TZG=(function(){var z='',t={},g;try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(_){}
+  'Pacific/Midway -28.2 -177.4|Pacific/Honolulu 21.3 -157.9|America/Anchorage 61.2 -149.9|America/Los_Angeles 34.1 -118.2|America/Vancouver 49.3 -123.1|America/Tijuana 32.5 -117.0|America/Phoenix 33.4 -112.1|America/Denver 39.7 -105.0|America/Edmonton 53.5 -113.5|America/Mexico_City 19.4 -99.1|America/Chicago 41.9 -87.6|America/Winnipeg 49.9 -97.1|America/Guatemala 14.6 -90.5|America/Costa_Rica 9.9 -84.1|America/Panama 9.0 -79.5|America/New_York 40.7 -74.0|America/Toronto 43.7 -79.4|America/Detroit 42.3 -83.0|America/Bogota 4.7 -74.1|America/Lima -12.0 -77.0|America/Havana 23.1 -82.4|America/Jamaica 18.0 -76.8|America/Caracas 10.5 -66.9|America/Halifax 44.6 -63.6|America/Santiago -33.4 -70.7|America/La_Paz -16.5 -68.1|America/Puerto_Rico 18.5 -66.1|America/Santo_Domingo 18.5 -69.9|America/Manaus -3.1 -60.0|America/St_Johns 47.6 -52.7|America/Sao_Paulo -23.6 -46.6|America/Argentina/Buenos_Aires -34.6 -58.4|America/Montevideo -34.9 -56.2|America/Asuncion -25.3 -57.6|America/Bahia -12.97 -38.5|America/Fortaleza -3.7 -38.5|America/Guayaquil -2.2 -79.9|America/Godthab 64.2 -51.7|Atlantic/Azores 37.7 -25.7|Atlantic/Reykjavik 64.1 -21.9|Atlantic/Canary 28.1 -15.4|Europe/London 51.5 -0.1|Europe/Dublin 53.3 -6.3|Europe/Lisbon 38.7 -9.1|Africa/Casablanca 33.6 -7.6|Africa/Abidjan 5.3 -4.0|Africa/Accra 5.6 -0.2|Africa/Dakar 14.7 -17.5|Africa/Lagos 6.5 3.4|Africa/Algiers 36.8 3.1|Africa/Tunis 36.8 10.2|Europe/Paris 48.9 2.4|Europe/Madrid 40.4 -3.7|Europe/Berlin 52.5 13.4|Europe/Amsterdam 52.4 4.9|Europe/Brussels 50.8 4.4|Europe/Zurich 47.4 8.5|Europe/Rome 41.9 12.5|Europe/Vienna 48.2 16.4|Europe/Prague 50.1 14.4|Europe/Warsaw 52.2 21.0|Europe/Budapest 47.5 19.0|Europe/Stockholm 59.3 18.1|Europe/Oslo 59.9 10.8|Europe/Copenhagen 55.7 12.6|Africa/Johannesburg -26.2 28.0|Africa/Maputo -25.97 32.6|Africa/Harare -17.8 31.05|Africa/Lusaka -15.4 28.3|Africa/Kinshasa -4.3 15.3|Africa/Luanda -8.8 13.2|Africa/Cairo 30.0 31.2|Africa/Tripoli 32.9 13.2|Europe/Athens 38.0 23.7|Europe/Helsinki 60.2 24.9|Europe/Kiev 50.5 30.5|Europe/Kyiv 50.5 30.5|Europe/Bucharest 44.4 26.1|Europe/Sofia 42.7 23.3|Europe/Istanbul 41.0 29.0|Asia/Jerusalem 31.8 35.2|Asia/Beirut 33.9 35.5|Asia/Amman 31.95 35.9|Asia/Damascus 33.5 36.3|Asia/Baghdad 33.3 44.4|Asia/Riyadh 24.7 46.7|Asia/Kuwait 29.4 48.0|Asia/Qatar 25.3 51.5|Asia/Bahrain 26.2 50.6|Africa/Nairobi -1.3 36.8|Africa/Addis_Ababa 9.0 38.7|Africa/Dar_es_Salaam -6.8 39.3|Africa/Kampala 0.35 32.6|Africa/Khartoum 15.6 32.5|Africa/Mogadishu 2.0 45.3|Indian/Antananarivo -18.9 47.5|Europe/Moscow 55.8 37.6|Europe/Minsk 53.9 27.6|Asia/Tehran 35.7 51.4|Asia/Dubai 25.2 55.3|Asia/Muscat 23.6 58.4|Asia/Baku 40.4 49.9|Asia/Tbilisi 41.7 44.8|Asia/Yerevan 40.2 44.5|Asia/Kabul 34.5 69.2|Asia/Karachi 24.9 67.0|Asia/Tashkent 41.3 69.2|Asia/Yekaterinburg 56.8 60.6|Asia/Kolkata 22.6 88.4|Asia/Calcutta 22.6 88.4|Asia/Colombo 6.9 79.9|Asia/Kathmandu 27.7 85.3|Asia/Dhaka 23.8 90.4|Asia/Almaty 43.2 76.9|Asia/Omsk 55.0 73.4|Asia/Yangon 16.8 96.2|Asia/Bangkok 13.75 100.5|Asia/Ho_Chi_Minh 10.8 106.7|Asia/Saigon 10.8 106.7|Asia/Phnom_Penh 11.6 104.9|Asia/Vientiane 18.0 102.6|Asia/Jakarta -6.2 106.8|Asia/Pontianak -0.03 109.3|Asia/Novosibirsk 55.0 82.9|Asia/Krasnoyarsk 56.0 92.9|Asia/Shanghai 31.2 121.5|Asia/Chongqing 29.6 106.5|Asia/Hong_Kong 22.3 114.2|Asia/Macau 22.2 113.5|Asia/Taipei 25.0 121.6|Asia/Singapore 1.35 103.8|Asia/Kuala_Lumpur 3.1 101.7|Asia/Brunei 4.9 114.9|Asia/Manila 14.6 121.0|Asia/Makassar -5.1 119.4|Asia/Irkutsk 52.3 104.3|Asia/Ulaanbaatar 47.9 106.9|Australia/Perth -31.95 115.9|Asia/Seoul 37.6 127.0|Asia/Tokyo 35.7 139.7|Asia/Pyongyang 39.0 125.8|Asia/Jayapura -2.5 140.7|Asia/Dili -8.6 125.6|Asia/Yakutsk 62.0 129.7|Australia/Darwin -12.5 130.8|Australia/Adelaide -34.9 138.6|Australia/Brisbane -27.5 153.0|Australia/Sydney -33.9 151.2|Australia/Melbourne -37.8 145.0|Australia/Hobart -42.9 147.3|Pacific/Guam 13.5 144.8|Pacific/Port_Moresby -9.5 147.2|Asia/Vladivostok 43.1 131.9|Pacific/Noumea -22.3 166.5|Pacific/Guadalcanal -9.4 160.0|Asia/Magadan 59.6 150.8|Pacific/Auckland -36.85 174.8|Pacific/Fiji -18.1 178.4|Asia/Kamchatka 53.0 158.7|Pacific/Tongatapu -21.1 -175.2|Pacific/Apia -13.8 -171.8|Pacific/Tahiti -17.5 -149.6|Pacific/Kiritimati 1.9 -157.4'.split('|').forEach(function(e){var a=e.split(' ');t[a[0]]=[+a[1],+a[2]]});
+  g=t[z];if(g)return{lat:g[0],lon:g[1],tz:z,listed:true};
+  return{lat:0,lon:-new Date().getTimezoneOffset()/4,tz:z,listed:false}})();
+var ASTRO=(function(){ /* Sun and Moon position for a place and an instant (the usual low-precision formulas: about 0.1 degree for the Sun, 0.5 degree for the Moon) */
+  var R=Math.PI/180,E=R*23.4397;
+  function ra(l,b){return Math.atan2(Math.sin(l)*Math.cos(E)-Math.tan(b)*Math.sin(E),Math.cos(l))}
+  function dc(l,b){return Math.asin(Math.sin(b)*Math.cos(E)+Math.cos(b)*Math.sin(E)*Math.sin(l))}
+  function at(ms,moon){
+    var d=ms/864e5-.5+2440588-2451545,phi=R*TZG.lat,lw=-R*TZG.lon,a,de;
+    if(moon){var L=R*(218.316+13.176396*d),M=R*(134.963+13.064993*d),F=R*(93.272+13.22935*d),l=L+R*6.289*Math.sin(M),b=R*5.128*Math.sin(F);a=ra(l,b);de=dc(l,b)}
+    else{var M2=R*(357.5291+.98560028*d),C=R*(1.9148*Math.sin(M2)+.02*Math.sin(2*M2)+.0003*Math.sin(3*M2)),L2=M2+C+R*102.9372+Math.PI;a=ra(L2,0);de=dc(L2,0)}
+    var H=R*(280.16+360.9856235*d)-lw-a;H=((H+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; /* hour angle: negative in the morning */
+    var alt=Math.asin(Math.sin(phi)*Math.sin(de)+Math.cos(phi)*Math.cos(de)*Math.cos(H)),az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(phi)-Math.tan(de)*Math.cos(phi)); /* az: from south, towards west */
+    if(alt>-.05)alt+=R*.0167/Math.tan(alt+R*10.26/(alt/R+5.1)); /* refraction (Saemundsson), small effect near the horizon */
+    return{alt:alt,az:az,H:H}}
+  return at})();
+function skyVec(o){var c=Math.cos(o.alt),e=-Math.sin(o.az)*c,so=Math.cos(o.az)*c; /* east, south, up in the room's compass */
+  return [EV[0]*e+SV[0]*so,Math.sin(o.alt),EV[2]*e+SV[2]*so]}
+/* the colour tables are keyed by an hour of the day; for the real Sun that hour is the one at which the equatorial reference Sun is at the same height, before or after noon */
+function skyAt(ms){var su=ASTRO(ms,0),mo=ASTRO(ms,1),s=Math.max(-1,Math.min(1,Math.sin(su.alt)/Math.cos(TILT))),hh=Math.acos(s)*12/Math.PI;
+  return{h:su.H<0?12-hh:12+hh,sd:skyVec(su),md:skyVec(mo)}}
+var SKYO={h:12,sd:[0,1,0],md:[0,-1,0]}; /* replaced every frame by world() */
 function cm(a,b,t){var r=a>>16&255,g=a>>8&255,l=a&255;return (Math.round(r+((b>>16&255)-r)*t)<<16)|(Math.round(g+((b>>8&255)-g)*t)<<8)|Math.round(l+((b&255)-l)*t)}
 function tri(n,d,y,k){return k<.5?cm(n,d,k*2):cm(d,y,(k-.5)*2)}
 /* h, sky top/mid/bottom, light colour, light strength, hemi sky/ground, hemi strength, fill, env, lamp, daylight, horizon glow */
@@ -1809,49 +1834,52 @@ function thunder(dist){ /* the sound arrives after the flash: the further the st
 }
 var wxFollow=false,wxSynced=false,wxLast=0; /* online guest: the host's weather and time of day are copied instead of rolling its own */
 function wxApply(p){ /* guest side: a snapshot of the host's sky */
-  var now=performance.now(),first=!wxSynced,d=((p.min-gmin())%1440+2160)%1440-720;
+  var now=performance.now();
   wxFollow=true;wxSynced=true;wxLast=now;
   RAIN.on=!!p.on;RAIN.gather=!!p.gather;RAIN.peak=p.peak;RAIN.rate=p.rate;
   RAIN.ph=p.ph+(p.now-now)/6500; /* the gusts line up with the host's */
   RAIN.storm=!!p.storm;RAIN.a=p.a;RAIN.c=p.c; /* the host's current values, every update */
-  if(first||Math.abs(d)>.5)T0-=d*1000; /* same time of day */
 }
 function wxReset(){wxFollow=false;wxSynced=false;RAIN.next=performance.now()+20000+Math.random()*50000}
 setInterval(function(){ /* host side: send the sky about three times a second */
   if(mode==='online'&&netRole==='host'&&ch&&!oppLeft)netSend('wx',{storm:RAIN.storm,on:RAIN.on,gather:RAIN.gather,peak:RAIN.peak,rate:RAIN.rate,ph:RAIN.ph,a:RAIN.a,c:RAIN.c,now:performance.now(),min:gmin()})
 },300); /* real time: about three updates a second */
-/* ---------- weather calendar: exactly 2 wet spells in every game week ----------
-   A game week is 7 game days = 10080 game minutes (1 game minute = 1 real second, so 168 real minutes). Every week has one RAINY day and one
-   THUNDERSTORM day, on two different days picked at random for that week (the same picks every time the same week comes round). Nothing else rains.
-   The storm starts in the afternoon (13:00 to 18:00), the plain rain at some time between 08:00 and 18:00. */
-var WX_WEEK=10080,WX={done:-1,lastG:0};
-function wxEvent(id){
-  var w=id>>1,i=id&1,sd=(w*48271+7)%2147483646+1;function r(){sd=(sd*16807)%2147483647;return sd/2147483647}
-  r();r();
-  var d1=Math.floor(r()*7),d2=(d1+1+Math.floor(r()*6))%7,coin=r()<.5,hA=r(),hB=r(),dA=Math.min(d1,d2),dB=Math.max(d1,d2);
-  var storm=i?!coin:coin,day=i?dB:dA,hh=i?hB:hA; /* event 0 is the earlier day of the week, event 1 the later one */
-  return {t:w*WX_WEEK+day*1440+(storm?13+hh*5:8+hh*10)*60,storm:storm};
+/* ---------- real weather: only rain and thunderstorms are shown, everything else is a clear sky ----------
+   The weather comes from Open-Meteo (free, no key) for the reference city of the device's time zone, rounded to 0.1 degree so nothing precise about the device is sent.
+   It is asked once at the start and then every 10 minutes while online; with no internet the sky is simply clear. Only the host / single player asks; a guest copies the host. */
+var WXR={storm:false,rain:false,peak:0,at:0,ok:false};
+function wxCode(c,p){ /* WMO weather code -> {rain, storm, peak}; drizzle 51-57, rain 61-67, showers 80-82, thunderstorm 95-99 */
+  if(c>=95&&c<=99)return{rain:true,storm:true,peak:.9};
+  if(c>=80&&c<=82)return{rain:true,storm:false,peak:c===82?.8:c===81?.65:.5};
+  if(c>=61&&c<=67||c===56||c===57)return{rain:true,storm:false,peak:c>=65?.75:c>=63?.6:.45};
+  if(c>=51&&c<=55)return{rain:true,storm:false,peak:.35};
+  return{rain:false,storm:false,peak:0}}
+function wxFetch(){
+  if(wxFollow||typeof fetch!=='function'||typeof AbortController!=='function')return;
+  var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},8000),r=function(x){return Math.round(x*10)/10};
+  fetch('https://api.open-meteo.com/v1/forecast?latitude='+r(TZG.lat)+'&longitude='+r(TZG.lon)+'&current=weather_code&timezone=GMT',{signal:ac.signal,cache:'no-store'})
+    .then(function(x){if(!x.ok)throw 0;return x.json()})
+    .then(function(j){clearTimeout(tm);var c=j&&j.current&&j.current.weather_code;if(typeof c!=='number')throw 0;var w=wxCode(c);WXR.rain=w.rain;WXR.storm=w.storm;WXR.peak=w.peak;WXR.at=performance.now();WXR.ok=true})
+    .catch(function(){clearTimeout(tm);if(performance.now()-WXR.at>35*60000){WXR.rain=false;WXR.ok=false}}); /* offline: keep what we know for a while, then clear sky */
 }
+wxFetch();setInterval(wxFetch,10*60000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&performance.now()-WXR.at>5*60000)wxFetch()});
 function wxStart(storm,now){ /* the clouds start to gather: a thunderstorm builds longer, pours harder and lasts longer */
   RAIN.gather=true;RAIN.storm=storm;RAIN.ph=Math.random()*6.28;
   if(storm){RAIN.peak=.85+.15*Math.random();RAIN.rate=10+Math.random()*6;RAIN.gEnd=now+(40+Math.random()*10)*1000;RAIN.dur=150+Math.random()*90}
   else{RAIN.peak=.4+.3*Math.random();RAIN.rate=12+Math.random()*8;RAIN.gEnd=now+(25+Math.random()*20)*1000;RAIN.dur=100+Math.random()*80}
 }
-function wxSchedule(g,now){ /* g = game minutes since day 0 (not wrapped) */
-  if(g<WX.lastG-5)WX.done=-1; /* the start time was changed to an earlier one */
-  WX.lastG=g;
-  var w=Math.floor(g/WX_WEEK),id,e;
-  for(id=Math.max(WX.done+1,2*w-2);id<=2*w+1;id++){
-    e=wxEvent(id);if(e.t>g)break;
-    WX.done=id;
-    if(g-e.t<150&&!RAIN.gather&&!RAIN.on)wxStart(e.storm,now); /* an event the clock has already run past by more than 150 game minutes is skipped */
-  }
+function wxReal(now){ /* start or stop the spell so the game rains when it really rains */
+  if(WXR.rain){
+    if(RAIN.on||RAIN.gather){RAIN.next=now+120000;if(RAIN.on){RAIN.storm=WXR.storm;RAIN.peak=WXR.peak}} /* it is still raining: keep going */
+    else{wxStart(WXR.storm,now);RAIN.peak=WXR.peak;RAIN.dur=120}
+  }else if(RAIN.on&&!RAIN.gather&&RAIN.next>now+1000)RAIN.next=now+1000; /* it stopped raining: the shower ends */
 }
 function rainStep(now,h){
   var dt=Math.min(.5,Math.max(0,(now-RAIN.last)/1000));RAIN.last=now;
   if(wxFollow&&now-wxLast>8000){wxReset()} /* the host went quiet: carry on with my own weather */
   if(!wxFollow){
-  wxSchedule(START+(now-T0)/1000,now); /* the weather calendar decides when a shower starts */
+  wxReal(now); /* the real weather decides when it rains */
   if(RAIN.on&&!RAIN.gather&&now>=RAIN.next)RAIN.on=false; /* the spell is over: the rain stops and the sky clears */
   if(RAIN.gather&&now>=RAIN.gEnd){RAIN.gather=false;RAIN.on=true;RAIN.next=now+(RAIN.dur||(35+Math.random()*(50+90*RAIN.peak)))*1000} /* the sky is full: the rain starts (a shower lasts about 35 seconds to 3 minutes, the harder the longer) */
   }
@@ -1884,8 +1912,8 @@ function rainSky(U){ /* thick rain cloud lets little light through: a dim, flat,
   return U;
 }
 /* everything the shader needs for game hour h; P = lighting row, S = sky row */
-function skyUniforms(h,P,S,moonI,tm){
-  var sd=sunDir(h),md=sunDir((h+12.6)%24),elD=Math.asin(sd[1])*180/Math.PI,night=1-sstep(-11,-3,elD);
+function skyUniforms(h,P,S,moonI,tm,o){
+  var sd=o.sd,md=o.md,elD=Math.asin(sd[1])*180/Math.PI,night=1-sstep(-11,-3,elD);
   /* scale factor that keeps full 8-bit precision in the dark but leaves headroom for bright clouds */
   var br=[P[1],P[2],P[3],S[1],S[3],S[5]].map(hx3),mx=0;br.forEach(function(c){mx=Math.max(mx,c[0],c[1],c[2])});
   var K=1+5.5*sstep(.3,.95,mx),low=sstep(2,25,elD);
@@ -1933,7 +1961,7 @@ function cloudAt(d){
 var SKN=16,skyFrom=null,skyTo=null,skyNext=null,skyJob=null,skyGap=1;
 function skyElapsed(){return (performance.now()-T0)/1000} /* real seconds, which is also game minutes */
 function skySpec(t){
-  var h=((START+t)%1440)/60,P=sample(h,KT),S=sample(h,ST),U=rainSky(skyUniforms(h,P,S,MOONI,t));
+  var o=skyAt(Date.now()+(t-skyElapsed())*1000),h=o.h,P=sample(h,KT),S=sample(h,ST),U=rainSky(skyUniforms(h,P,S,MOONI,t,o)); /* t is real seconds (clouds drift with it); the Sun and Moon are where they really are at that moment */
   var f=invAcesJS(srgbLin(hx3(cm(P[3],0xdeedf5,.4*U.haze))));
   var far=2400-900*U.haze,w=RAIN.d;
   if(w>0){ /* the distance haze is exactly the sky's own horizon colour, so far streets and towers dissolve into it */
@@ -2594,9 +2622,9 @@ function deskLampStep(P){ /* the desk lamps glow when it is dark outside (night)
 }
 var DL_ON=new THREE.Color(4,3.2,2.1),DL_IN=new THREE.Color(1.6,1.15,.7);
 function world(){
-  var T=gmin(),h=T/60,P=sample(h,KT),sd=sunDir(h),elS=Math.asin(sd[1])*180/Math.PI,day=elS>-1.5,i;
+  var T=gmin();SKYO=skyAt(Date.now());var h=SKYO.h,P=sample(h,KT),sd=SKYO.sd,elS=Math.asin(sd[1])*180/Math.PI,day=elS>-1.5,i;
   rainStep(performance.now(),h);lightStep(performance.now());lightFlash(performance.now());skyStep();outLights(P); /* the rain state is updated first, so the sky, the lights and the drops all use the same value this frame */
-  var md=sunDir((h+12.6)%24),ld=day?sd:md,lel=Math.asin(ld[1])*180/Math.PI;
+  var md=SKYO.md,ld=day?sd:md,lel=Math.asin(ld[1])*180/Math.PI;
   sunW.set(sd[0],sd[1],sd[2]).multiplyScalar(900);moonW.set(md[0],md[1],md[2]).multiplyScalar(900);
   var lp=day?sunW:moonW,rr=day?9:8,vv=lel<25?sunVis(lp,rr,vO0):1;vSm+=(vv-vSm)*.2;
   var rise=sstep(-1.5,5,lel);
@@ -3242,8 +3270,7 @@ function sqClick(s){
   var pc=G.get(s);sel=(pc&&pc.color===human&&s!==sel)?s:null;render();
 }
 /* start time of day chosen in the menu (the clock then runs 1 game minute per real second) */
-function applyStart(src){var se=(src&&src.value!==undefined)?src:(mode==='online'?$('mst'):$('st')),v=(se&&se.value||'').split(':'),h=+v[0],m=+v[1];if(!(h>=0&&h<24&&m>=0&&m<60))return;
-  START=h*60+m;T0=performance.now();lastMin=-1;skyFrom=null}
+function applyStart(){lastMin=-1;skyFrom=null} /* the game always runs on the real clock: nothing to set */
 ['st','mst'].forEach(function(id){var el0=$(id);['change','input'].forEach(function(ev){el0.addEventListener(ev,function(){applyStart(el0)})})}); /* use the field that was changed: on the Multiplayer screen mode is still 'cpu' until a room is made, so the old code read the single-player field and the background stayed on the old time */
 function newGame(col){
   hideResult();applyStart();LAMPN=null;gameId++;F=null;flipOut=false;
@@ -5139,12 +5166,6 @@ function autoLamps(P){ /* one-shot: when a game starts and there is no sun (P[12
   if(LAMPN!==null)return;
   LAMPN=true;OFFL.on=P[12]<.4;OFFL.k=OFFL.on?1:0;swShow();
 }
-/* time-of-day presets next to the start time */
-['st','mst'].forEach(function(id){
-  var inp=$(id),d=document.createElement('div');d.className='chips';
-  [['Dawn','06:00'],['Noon','12:00'],['Dusk','18:00'],['Night','22:00']].forEach(function(p){var b=document.createElement('button');b.type='button';b.className='s';b.textContent=p[0];b.onclick=function(){inp.value=p[1];inp.dispatchEvent(new Event('change',{bubbles:true}))};d.appendChild(b)});
-  inp.parentNode.insertBefore(d,inp.nextSibling)});
-
 /* ---------- touch: drag a piece to move it ---------- */
 var dragMark=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0x2fbf6a,transparent:true,opacity:.45,depthWrite:false}));
 dragMark.rotation.x=-Math.PI/2;dragMark.position.y=.118;dragMark.visible=false;TBL.add(dragMark);

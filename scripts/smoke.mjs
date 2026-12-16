@@ -19,8 +19,8 @@ const base = `http://localhost:${server.address().port}/`;
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const context = await browser.newContext({ viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true });
-const external = [], errors = [], failed = [];
-await context.route(u => !u.href.startsWith(base), r => { external.push(r.request().url()); r.abort(); });
+const weather = [], external = [], errors = [], failed = [];
+await context.route(u => !u.href.startsWith(base), r => { if (r.request().url().startsWith('https://api.open-meteo.com/')) { weather.push(r.request().url()); r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ current: { weather_code: 95 } }) }); } else { external.push(r.request().url()); r.abort(); } });
 await context.routeWebSocket(/.*/, ws => { external.push(ws.url()); ws.close(); });
 await context.addInitScript(() => {
   // Software rendering on a CI machine can take many seconds per frame; draw at most one frame a second.
@@ -62,8 +62,10 @@ check('back closes the game menu', await page.evaluate(() => window.__appBack() 
 check('flag file served', (await page.request.get(base + 'vendor/flags/us.svg')).ok());
 check('no failed local requests', failed.length === 0);
 check('nothing left localhost', external.length === 0);
+check('asked the weather service once, rounded to 0.1 degree', weather.length >= 1 && /latitude=-?\d+(\.\d)?&longitude=-?\d+(\.\d)?&/.test(weather[0]));
 check('no console errors', errors.length === 0);
-console.log('Requests that left localhost:', external.length ? external : 'none');
+console.log('Weather requests (answered with a fake thunderstorm):', weather.length);
+console.log('Other requests that left localhost:', external.length ? external : 'none');
 if (failed.length) console.log('Failed:', failed);
 if (errors.length) console.log('Console errors:', [...new Set(errors.map(e => e.slice(0, 300)))], `(${errors.length} total)`);
 await browser.close();
