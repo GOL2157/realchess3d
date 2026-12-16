@@ -2403,7 +2403,7 @@ var DL=null,dlK=0,dlLast=-1,dlT0=0; /* desk-lamp glow: materials shared by both 
     for(j=0;j<W;j++){t=j/(W-1);hw=.5+.5*t;for(i=0;i<W;i++){e=Math.abs(i-(W-1)/2)/((W-1)/2)/hw;a=(1-ss(.3,1,e))*Math.pow(1-t,1.5);k=(j*W+i)*4;im.data[k]=im.data[k+1]=im.data[k+2]=255;im.data[k+3]=Math.round(255*a)}}
     x.putImageData(im,0,0);return new THREE.CanvasTexture(c)})();
   var dlBulb=new THREE.MeshBasicMaterial({color:0x6e6a62,toneMapped:false}),
-      dlHalo=new THREE.SpriteMaterial({map:dlC,color:0xffc27a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false}),
+      dlHalo=new THREE.MeshBasicMaterial({color:0xffc27a,vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false}), /* the light cone is a real object, so it looks the same from every side (a flat picture that turned to face the camera changed with the view) */
       dlPool=new THREE.MeshBasicMaterial({map:dlT,color:0xffb866,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   dlHalo.visible=dlPool.visible=false;DL={bulb:dlBulb,halo:dlHalo,pool:dlPool};
   var dlShade=blk.clone();dlShade.side=THREE.DoubleSide; /* both sides, so the inside of the bowl is not see-through */
@@ -2420,7 +2420,11 @@ var DL=null,dlK=0,dlLast=-1,dlT0=0; /* desk-lamp glow: materials shared by both 
     var jt=new THREE.Mesh(new THREE.SphereGeometry(.17,14,10),chrome);jt.position.set(6.4,11.0,-2.5);g.add(jt); /* elbow joint at the top of the stem */
     var A=new THREE.Vector3(6.4,11.0,-2.5),Bp=new THREE.Vector3(SX,SY+.42,SZ),dv=Bp.clone().sub(A),L=dv.length();
     var arm=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,L,10),chrome);arm.position.copy(A).add(Bp).multiplyScalar(.5);arm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dv.normalize());g.add(arm); /* short arm from stem to shade */
-    var h=new THREE.Sprite(dlHalo);h.center.set(.5,1);h.position.set(6.0,10.74,-2.3);h.scale.set(3.4,3.4,1);g.add(h); /* hangs from the shade's rim downwards: no glow above the lamp */
+    [1,.9,.8,.7,.6,.5,.4,.3,.2].forEach(function(sc2){ /* nested open cones from the shade's rim downwards, each one fainter towards the bottom: together a soft cone of light with no hard edge and no glow above the lamp */
+      var gc=new THREE.CylinderGeometry(R*sc2,2.3*sc2,3.4,40,8,true),ps=gc.attributes.position,cl=new Float32Array(ps.count*3),q,tt,vv;
+      for(q=0;q<ps.count;q++){tt=1-(ps.getY(q)+1.7)/3.4;vv=.05*Math.pow(1-tt,1.5);cl[q*3]=cl[q*3+1]=cl[q*3+2]=vv}
+      gc.setAttribute('color',new THREE.BufferAttribute(cl,3));
+      var hc=new THREE.Mesh(gc,dlHalo);hc.position.set(SX,SY-1.7,SZ);hc.castShadow=hc.receiveShadow=false;hc.renderOrder=2;g.add(hc)});
     var o=new THREE.Mesh(new THREE.PlaneGeometry(4,4),dlPool);o.rotation.x=-Math.PI/2;o.position.set(5.2,7.52,-1.5);o.renderOrder=1;g.add(o)}
   /* rug under the chess table and the two armchairs */
   /* the rug is 32 x 38 units, so the picture is 1024 x 1216 (32 pixels per unit) and drawn at full size: it stays sharp up close. Border widths are the old 128-pixel design scaled up. */
