@@ -18,6 +18,7 @@ await new Promise(r => server.listen(0, 'localhost', r));
 const base = `http://localhost:${server.address().port}/`;
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const context = await browser.newContext({ viewport: { width: 640, height: 360 } });
+await context.route(u => u.hostname === 'api.open-meteo.com', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"current":{"weather_code":0}}' })); // clear sky, no real network
 const pages = {}, errors = [];
 let hostName = null, guestName = null;
 const emit = (who, event, data) => pages[who].evaluate(([e, d]) => window.__emit(e, d), [event, data]).catch(() => {}); // page may be closing
