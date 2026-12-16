@@ -2049,7 +2049,8 @@ var SKYV=false,VS={sunOcc:0,moonOcc:0,step:null};
     for(j=0;j<8;j++){var o=i*SV*3+j*9,c0=[nx*RS,ny*RS,nz*RS],r1=rg[j],r2=rg[(j+1)%8];
       stP[o]=c0[0];stP[o+1]=c0[1];stP[o+2]=c0[2];stP[o+3]=r1[0];stP[o+4]=r1[1];stP[o+5]=r1[2];stP[o+6]=r2[0];stP[o+7]=r2[1];stP[o+8]=r2[2]}
     stX[i]=nx;stY[i]=ny;stZ[i]=nz;stB[i]=.42+mag;stPh[i]=rs()*6.2832;stF[i]=1.5+rs()*3.5;
-    stT[i*3]=.72+.28*tn;stT[i*3+1]=.82+.08*tn;stT[i*3+2]=1-.25*tn}
+    var tc=tn<.1?[.55,.7,1]:tn<.3?[.78,.88,1]:tn<.55?[1,.97,.92]:tn<.78?[1,.88,.6]:tn<.92?[1,.68,.42]:[1,.45,.34]; /* star colours: blue, blue-white, white, yellow, orange, red (hot to cool) */
+    stT[i*3]=tc[0];stT[i*3+1]=tc[1];stT[i*3+2]=tc[2]}
   var stG=new THREE.BufferGeometry(),stA=new THREE.BufferAttribute(stC,3);stA.setUsage(THREE.DynamicDrawUsage);
   stG.setAttribute('position',new THREE.BufferAttribute(stP,3));stG.setAttribute('color',stA);nrm(stG);
   var starM=new THREE.Mesh(stG,mat({vertexColors:true,color:0xffffff,opacity:0,blending:THREE.AdditiveBlending}));starM.renderOrder=-400;starM.frustumCulled=false;G.add(starM);
@@ -2208,7 +2209,7 @@ var SKYV=false,VS={sunOcc:0,moonOcc:0,step:null};
       var sm,so,sv;A=t*.00044;cA=Math.cos(A);sA=Math.sin(A);starM.quaternion.setFromAxisAngle(AX,A);starM.material.opacity=night*(1-blk);
       for(k=0;k<NS;k++){
         y2=stY[k]*cA+.70711*(stX[k]-stZ[k])*sA;e2=Math.asin(Math.max(-1,Math.min(1,y2)))*DG2;hz=sstep(1,12,e2);
-        b=stB[k]*(1+.32*Math.sin(t*stF[k]+stPh[k])+.14*Math.sin(t*stF[k]*2.7+stPh[k]*1.9))*hz*1.5; /* two uneven beats, so the shimmer never looks like a clean pulse */
+        b=stB[k]*(1+.32*Math.sin(t*stF[k]+stPh[k])+.14*Math.sin(t*stF[k]*2.7+stPh[k]*1.9))*hz*1.5;if(b>1.2)b=1.2; /* capped so bright stars keep their colour instead of clipping to white; two uneven beats, so the shimmer never looks like a clean pulse */
         for(j=0;j<9;j++)stW[j]=j===0?b*1.15:j%2?b*(.62+.38*Math.sin(t*stF[k]*1.9+stPh[k]*(1+j*.37))):b*.45; /* the centre is brightest; each long point (odd j) flickers on its own; the notches stay dim */
         for(j=0;j<8;j++)for(sv=0;sv<3;sv++){sm=sv===0?0:1+(j+sv-1)%8;so=k*SV*3+j*9+sv*3;stC[so]=stT[k*3]*stW[sm];stC[so+1]=stT[k*3+1]*stW[sm];stC[so+2]=stT[k*3+2]*stW[sm]}}
       stA.needsUpdate=true}
