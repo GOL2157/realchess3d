@@ -1217,15 +1217,17 @@ var BLS=[],BLH=[],BLF=null,blindStep=function(){},blindToggle=function(){},blind
   function set(b){var h=LM*(1-b.o),s=1+.5*b.o;
     b.fab.visible=h>.02;b.fab.scale.set(1,Math.max(.0001,h),1);if(b.glow)b.glow.scale.set(1,Math.max(.0001,h),1);
     b.hem.position.set(0,TOP-h-.17,.46);b.tube.scale.set(1,s,s)}
-  function mk(x,z,ry,idx){
+  var tgC={};function tubeG(cut){if(!cut)return tg;if(!tgC[cut]){var q=new THREE.CylinderGeometry(TR,TR,2*HW+.3-.5,24);q.rotateZ(Math.PI/2);q.translate(-cut*.25,0,0);tgC[cut]=q}return tgC[cut]} /* the roller at the room corner is .5 shorter on the corner side so it does not cross the roller of the other wall */
+  function mk(x,z,ry,idx,cut){
+    cut=cut||0;
     var g=new THREE.Group();g.position.set(x,4.4,z);g.rotation.y=ry;scene.add(g);
     var b={g:g,o:1,from:1,to:1,t0:0,dur:DUR};
     b.fm=fm.clone();b.tint=new THREE.Color(1,1,1);b.fab=new THREE.Mesh(fg,b.fm);b.fab.position.set(0,TOP,.46);b.fab.castShadow=true;g.add(b.fab);
-    b.tube=new THREE.Mesh(tg,sm);b.tube.position.set(0,TOP+.12,.62);b.tube.castShadow=true;g.add(b.tube);
+    b.tube=new THREE.Mesh(tubeG(cut),sm);b.tube.position.set(0,TOP+.12,.62);b.tube.castShadow=true;g.add(b.tube);
     b.hem=new THREE.Mesh(hg,hm);b.hem.castShadow=true;g.add(b.hem);
-    [-1,1].forEach(function(sx){var br=new THREE.Mesh(bg,sm);br.position.set(sx*(HW+.2),TOP+.12,.62);g.add(br)});
-    var ch=new THREE.Mesh(cg,cm2);ch.scale.y=7.55;ch.position.set(HW+.05,TOP-3.325,.9); /* the bead chain starts inside the roller tube, so it is attached to it */g.add(ch);
-    var bl=new THREE.Mesh(sg,cm2);bl.position.set(HW+.05,TOP-7.05,.9);g.add(bl);
+    [-1,1].forEach(function(sx){var br=new THREE.Mesh(bg,sm);br.position.set(sx*(HW+.2)-(sx===cut?sx*.5:0),TOP+.12,.62);g.add(br)});
+    var ch=new THREE.Mesh(cg,cm2);ch.scale.y=7.55;ch.position.set(HW+.05-(cut===1?.5:0),TOP-3.325,.9); /* the bead chain starts inside the roller tube, so it is attached to it */g.add(ch);
+    var bl=new THREE.Mesh(sg,cm2);bl.position.set(HW+.05-(cut===1?.5:0),TOP-7.05,.9);g.add(bl);
     var ht=new THREE.Mesh(hit,hitM);ht.position.set(0,(TOP+BOT)/2,.5);g.add(ht);
     [ht,ch,bl].forEach(function(o){o.userData.blind=idx;BLH.push(o)});
     /* sun/moon hotspot: an additive glow plane just inside the fabric; blindGlow() slides it to where the Sun or Moon is seen through the cloth */
@@ -1236,7 +1238,7 @@ var BLS=[],BLH=[],BLF=null,blindStep=function(){},blindToggle=function(){},blind
     var gmt=new THREE.MeshBasicMaterial({map:gt,color:0x000000,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
     b.glow=new THREE.Mesh(fg,gmt);b.glow.position.set(0,TOP,.52);b.glow.renderOrder=2;b.glow.visible=false;g.add(b.glow);b.gt=gt;b.gm=gmt;
     set(b);BLS.push(b);return b}
-  [-28.5,-9.5,9.5,28.5].forEach(function(c,ci){mk(-37.8,c,Math.PI/2,ci*2);mk(c,-37.8,0,ci*2+1)}); /* same order as the light shafts: left window, back window, for each position */
+  [-28.5,-9.5,9.5,28.5].forEach(function(c,ci){mk(-37.8,c,Math.PI/2,ci*2,ci===0?1:0);mk(c,-37.8,0,ci*2+1,ci===0?-1:0)}); /* same order as the light shafts: left window, back window, for each position */
   blindToggle=function(idx){var b=BLS[idx];if(!b)return;
     b.from=b.o;b.to=b.to>.5?0:1;b.t0=performance.now();b.dur=Math.max(300,DUR*Math.abs(b.to-b.from));blindSnd(b.g,b.dur)};
   blindStep=function(now){for(var k=0;k<BLS.length;k++){var b=BLS[k];if(!b.t0)continue;
