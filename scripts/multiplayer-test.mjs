@@ -35,6 +35,7 @@ await context.exposeBinding('__nearby', async ({ page }, method, arg) => {
   return {};
 });
 await context.addInitScript(() => {
+  try { localStorage.setItem('chess3d-quality', 'low'); } catch (_) {} // the test is about messages, not looks: the lightest drawing keeps the software renderer fast
   window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 1000);
   window.cancelAnimationFrame = clearTimeout;
   const listeners = {}, Nearby = { addListener: (e, f) => { listeners[e] = f; return Promise.resolve(); } };
