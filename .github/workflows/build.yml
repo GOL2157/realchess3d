@@ -2,8 +2,8 @@ name: Build APK
 on: [push, workflow_dispatch]
 jobs:
   build:
-    runs-on: 
-    timeout-minutes: 40ubuntu-latest
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     env:
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
